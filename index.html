@@ -4394,7 +4394,7 @@ async function fetchData(isManual){
     // ※ 키워드광고_충전내역은 시트가 없을 수 있어서 별도 조회
     const ranges=[
       `${CFG.sheetName}!${CFG.range}`,
-      '연차일정!A4:P30',
+      '연차일정!A3:ZZ60',
       '키워드광고_잔액!A1:G50',
       '직방/호갱노노(브릿지)!A:K',
       '직방/호갱노노(직방)!A:K',
@@ -6733,7 +6733,7 @@ function refreshKeyword(){
 async function fetchLeaveData(){
   if(!token||!CFG.sheetId)return;
   try{
-    const rng=encodeURIComponent('연차일정!A4:P30');
+    const rng=encodeURIComponent('연차일정!A3:ZZ60');
     const url=`https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${rng}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`;
     const res=await fetch(url,{headers:{Authorization:`Bearer ${token}`}});
     if(!res.ok)return;
@@ -6744,13 +6744,15 @@ async function fetchLeaveData(){
   }catch(e){console.warn('[BRIN-leave] fetch error',e);}
 }
 
-function parseLeaveDate(str){
+function parseLeaveDate(str,planYear){
   if(!str)return null;
   const s=String(str).trim();
   // "02월 19일" 형식
   let m=s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
   if(m){
     const mo=parseInt(m[1])-1,day=parseInt(m[2]);
+    // 시트 제목의 'YYYY년도 연차계획표' 연도가 있으면 그 연도로 고정 (12월에 1~3월이 다음 해로 밀리던 문제 수정)
+    if(planYear)return new Date(planYear,mo,day);
     const curYear=TODAY.getFullYear();
     const d=new Date(curYear,mo,day);d.setHours(0,0,0,0);
     // 연도 경계 처리: 현재가 11~12월이고 날짜가 1~3월이면 다음 해로 판단
@@ -6769,17 +6771,25 @@ function parseLeaveSheet(values){
   // 시트 구조: A열=이름(또는 이름(반차)), B열~=날짜들
   // "(반차)" 포함 행 → 같은 이름의 halfDates에 추가
   const entryMap={}; // name → leaveData 인덱스
-  for(let i=1;i<values.length;i++){
+  // 범위가 A3부터: 제목행('이름' | '2026년도 연차계획표')에서 연도를 읽음
+  let planYear=null;
+  for(const r of values){
+    const t=(r||[]).join(' ');
+    const ym=t.match(/(20\d{2})\s*년도?\s*연차/);
+    if(ym){planYear=parseInt(ym[1]);break;}
+  }
+  for(let i=0;i<values.length;i++){
     const r=values[i];
     if(!r||r.length<1)continue;
     const rawName=String(r[0]||'').trim();
-    if(!rawName)continue;
+    // 빈칸(번호 머리행) · '이름' 제목행 · '※ …' 안내행은 사람이 아님
+    if(!rawName||rawName==='이름'||/^※/.test(rawName))continue;
     const isHalf=/\(반차\)/.test(rawName);
     const name=rawName.replace(/\(반차\)/g,'').trim();
     if(!name)continue;
     const dates=[];
     for(let j=1;j<r.length;j++){
-      const d=parseLeaveDate(r[j]);
+      const d=parseLeaveDate(r[j],planYear);
       if(d)dates.push(d);
     }
     if(entryMap[name]!==undefined){
