@@ -2135,6 +2135,24 @@ body.light #imgResizeView{
   .hm-val{font-size:24px;}
   .hm-grid{grid-template-columns:minmax(0,1fr);}
 }
+
+/* 홈: 종료 임박 — 팀 탭 + 매체명 강조 */
+.hm-tabs{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap;}
+.hm-tab{border:1px solid var(--bd2);background:var(--sur2);color:var(--tx2);font:600 12px/1 inherit;font-family:inherit;padding:6px 11px;border-radius:8px;cursor:pointer;}
+.hm-tab span{font-size:10.5px;color:var(--tx3);margin-left:3px;}
+.hm-tab.on{background:var(--pri);border-color:var(--pri);color:#fff;}
+.hm-tab.on span{color:inherit;opacity:.85;}
+.hm-end{padding:10px 2px;align-items:center;}
+.hm-end .t{font-size:12.5px;display:flex;align-items:center;gap:6px;}
+.hm-team{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--sur3);color:var(--tx2);flex-shrink:0;}
+.hm-det{display:flex;align-items:center;gap:6px;margin-top:4px;min-width:0;flex-wrap:wrap;}
+.hm-media{font-size:13px;font-weight:800;color:var(--tx);background:rgba(79,110,247,.14);border:1px solid rgba(79,110,247,.35);padding:2px 8px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hm-bsa{font-size:11.5px;font-weight:600;color:var(--tx2);}
+.hm-who{font-size:11px;color:var(--tx3);}
+.hm-who::before,.hm-bsa+.hm-who::before{content:'· ';}
+.hm-edate{flex-shrink:0;text-align:right;line-height:1.25;}
+.hm-edate b{display:block;font-size:14px;color:var(--tx);font-variant-numeric:tabular-nums;}
+.hm-edate span{font-size:10px;color:var(--tx3);}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -5463,10 +5481,18 @@ function hmDTag(dd){
   if(dd<0)return `<span class="hm-d over">${-dd}일 지남</span>`;
   return `<span class="hm-d${dd<=3?' urg':''}">${dd===0?'D-DAY':'D-'+dd}</span>`;
 }
+let homeEndTeam='all'; // 관리자 종료 임박 탭: all | 1팀 | 2팀 | 3팀
+function hmTeamOf(r){
+  for(const t of Object.values(TEAMS)){
+    if(!t.accessAll&&t.assignees&&t.assignees.includes(r.assignee))return t.label;
+  }
+  return r.team||'미지정';
+}
+function homeSetEndTeam(t){homeEndTeam=t;renderHome();}
 function hmTeamBreak(list){
   const team=getUserTeam();
   if(!team||!team.accessAll)return '';
-  const c={};list.forEach(r=>{const t=r.team||'미지정';c[t]=(c[t]||0)+1;});
+  const c={};list.forEach(r=>{const t=hmTeamOf(r);c[t]=(c[t]||0)+1;});
   return Object.keys(c).sort().map(k=>`${k} ${c[k]}`).join(' · ');
 }
 function hmShort(email){return String(email||'').split('@')[0];}
@@ -5527,12 +5553,23 @@ function renderHome(){
     ${kpi('오늘 연차',onLeave.length,'명',leaveSub+(onLeave.length&&tmrLeave.length?` · 내일 ${tmrLeave.length}명`:''),'',"sbGoLeave('calendar')")}
   </div>`;
 
-  // 종료 임박 패널
-  const endRows=endList.slice(0,10).map(({r,d},i)=>`<div class="hm-li" onclick="homeOpenRow(${rows.indexOf(r)})">${hmDTag(d)}
-      <div class="hm-main"><div class="t">${escHtml(r.pjt)}</div><div class="s">${escHtml(r.media)} · ${escHtml(r.bsa||'')}${r.assignee?' · '+escHtml(hmShort(r.assignee)):''}</div></div>
-      <div class="hm-amt" style="font-weight:600;color:var(--tx2)">${r.edate.getMonth()+1}/${r.edate.getDate()}</div></div>`).join('');
-  const endPanel=`<div class="hm-panel"><div class="hm-ph"><b>⏰ 종료 임박 매체</b><span class="hm-cnt">${endList.length}</span><span class="s" style="font-size:11px;color:var(--tx3)">14일 이내</span><button class="hm-more" onclick="homeGoGantt()">타임라인 →</button></div>
-    ${endRows||'<div class="hm-empty">14일 안에 끝나는 일정이 없습니다</div>'}${endList.length>10?`<div class="hm-empty" style="padding:8px">외 ${endList.length-10}건</div>`:''}</div>`;
+  // 종료 임박 패널 (관리자: 팀 탭)
+  const isAdminView=!!(team&&team.accessAll);
+  const teamLabels=Object.values(TEAMS).filter(t=>!t.accessAll).map(t=>t.label);
+  if(!isAdminView||(homeEndTeam!=='all'&&!teamLabels.includes(homeEndTeam)))homeEndTeam='all';
+  const endShown=homeEndTeam==='all'?endList:endList.filter(x=>hmTeamOf(x.r)===homeEndTeam);
+  const tabs=isAdminView?`<div class="hm-tabs">${['all',...teamLabels].map(t=>{
+      const n=t==='all'?endList.length:endList.filter(x=>hmTeamOf(x.r)===t).length;
+      return `<button class="hm-tab${homeEndTeam===t?' on':''}" onclick="homeSetEndTeam('${t}')">${t==='all'?'전체':t} <span>${n}</span></button>`;}).join('')}</div>`:'';
+  const endRows=endShown.slice(0,12).map(({r,d})=>`<div class="hm-li hm-end" onclick="homeOpenRow(${rows.indexOf(r)})">${hmDTag(d)}
+      <div class="hm-main">
+        <div class="t">${escHtml(r.pjt)}${isAdminView&&homeEndTeam==='all'?`<span class="hm-team">${escHtml(hmTeamOf(r))}</span>`:''}</div>
+        <div class="hm-det"><span class="hm-media">${escHtml(r.media)}</span>${r.bsa?`<span class="hm-bsa">${escHtml(r.bsa)}</span>`:''}${r.assignee?`<span class="hm-who">${escHtml(hmShort(r.assignee))}</span>`:''}</div>
+      </div>
+      <div class="hm-edate"><b>${r.edate.getMonth()+1}/${r.edate.getDate()}</b><span>${DOW[r.edate.getDay()]} 종료</span></div></div>`).join('');
+  const endPanel=`<div class="hm-panel"><div class="hm-ph"><b>⏰ 종료 임박 매체</b><span class="hm-cnt">${endShown.length}</span><span style="font-size:11px;color:var(--tx3)">14일 이내</span><button class="hm-more" onclick="homeGoGantt()">타임라인 →</button></div>
+    ${tabs}
+    ${endRows||'<div class="hm-empty">14일 안에 끝나는 일정이 없습니다</div>'}${endShown.length>12?`<div class="hm-empty" style="padding:8px">외 ${endShown.length-12}건</div>`:''}</div>`;
 
   // 거래명세서 미발행 패널
   let invPanel='';
