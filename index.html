@@ -2203,6 +2203,20 @@ body.light .s-todo{background:rgba(185,130,40,.12)!important;color:#8a6a05!impor
 .hm-d{background:rgba(var(--gold-rgb),.16);color:var(--gold);}
 #aiFloatBtn{background:linear-gradient(135deg,var(--pri),var(--pri2))!important;}
 #aiFloatBtn:hover{box-shadow:0 6px 24px rgba(108,159,187,.45)!important;}
+
+/* ══ v4.46 상태별 색 + 종료 임박 빨간 막대 ══
+   진행 중 세이지 · 시작 전 크림 · 대기 블루 · 종료 예정 오렌지 · 연장 예정 라벤더 · 종료 네이비 · 중단 빗금 */
+.bar-wait{background:rgba(108,159,187,.9);color:#0B1633;}
+.bar-endsoon{background:rgba(225,139,82,.9);color:#1d0f05;}
+.bar-ext{background:rgba(179,157,219,.9);color:#160d2a;}
+.s-wait{background:rgba(108,159,187,.18);color:#8DB8D0;}
+.s-endsoon{background:rgba(225,139,82,.18);color:#E9A274;}
+.s-ext{background:rgba(179,157,219,.2);color:#C6B4E6;}
+body.light .s-wait{color:#2F6385;} body.light .s-endsoon{color:#A9561F;} body.light .s-ext{color:#6A4FA0;}
+/* 종료 D-5 이내: 상태와 관계없이 빨간 막대 (가장 우선) */
+.gbar.bar-urgent{background:#E0565B!important;background-image:none!important;color:#fff!important;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 2px 8px rgba(224,86,91,.45);}
+body.light .gbar.bar-urgent{background:#C8383F!important;}
+.gbar.bar-urgent .dday-tag{color:#fff!important;border-color:rgba(255,255,255,.7)!important;background:rgba(0,0,0,.18);}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -4258,6 +4272,7 @@ function displayStatus(s){
   if(isDoneStatus(s))return'종료';
   if(isStopped(s))return'중단';
   if(isNotStarted(s))return'시작 전';
+  {const k=subStatus(s);if(k==='wait')return'대기';if(k==='endsoon')return'종료 예정';if(k==='ext')return'연장 예정';}
   if(isOngoing(s))return'진행중';
   return s;
 }
@@ -4268,8 +4283,10 @@ function isNotStarted(s){
   const st=String(s||'').replace(/\s/g,'');
   return st.includes('시작')&&!isDoneStatus(s);
 }
-function scls(s){if(!s)return'';if(isDoneStatus(s))return's-done';if(isStopped(s))return's-stop';if(isNotStarted(s))return's-todo';if(isOngoing(s))return's-on';return's-pre';}
-function bcls(s){if(!s)return'bar-pre';if(isDoneStatus(s))return'bar-done';if(isStopped(s))return'bar-stop';if(isNotStarted(s))return'bar-todo';if(isOngoing(s))return'bar-on';return'bar-pre';}
+// v4.46: 진행중 계열을 시트 상태값별로 구분 (대기 / 종료 예정 / 연장 예정)
+function subStatus(s){const t=String(s||'').replace(/\s/g,'');if(t.includes('대기'))return'wait';if(t.includes('종료예정'))return'endsoon';if(t.includes('연장'))return'ext';return'';}
+function scls(s){if(!s)return'';if(isDoneStatus(s))return's-done';if(isStopped(s))return's-stop';if(isNotStarted(s))return's-todo';{const k=subStatus(s);if(k)return's-'+k;}if(isOngoing(s))return's-on';return's-pre';}
+function bcls(s){if(!s)return'bar-pre';if(isDoneStatus(s))return'bar-done';if(isStopped(s))return'bar-stop';if(isNotStarted(s))return'bar-todo';{const k=subStatus(s);if(k)return'bar-'+k;}if(isOngoing(s))return'bar-on';return'bar-pre';}
 function mcls(m){if(!m)return'm-default';const l=m.toLowerCase();if(l.includes('나스'))return'm-nas';if(l.includes('카페'))return'm-naver';if(l.includes('m2'))return'm-m2';if(l.includes('meta')||l.includes('메타'))return'm-meta';if(l.includes('kakao')||l.includes('카카오'))return'm-kakao';if(l.includes('youtube')||l.includes('유튜브'))return'm-youtube';if(l.includes('거래명세서'))return'm-gm';return'm-default';}
 
 // ── OAUTH ──────────────────────────────────────
@@ -4825,6 +4842,7 @@ function renderGantt(){
         bar.style.cursor='pointer';
         const dd=dayDiff(TODAY,r.edate);
         if(dd>=0&&dd<=15){const dt=document.createElement('span');dt.className='dday-tag'+(dd<=7?' pulse-urgent':' pulse');dt.textContent=dd===0?'D-DAY':`D-${dd}`;bar.appendChild(dt);}
+        if(dd>=0&&dd<=5&&!isDoneStatus(r.status)&&!isStopped(r.status))bar.classList.add('bar-urgent'); // 종료 D-5 이내 = 빨간 막대
         // hover = 간단 툴팁 유지
         bar.addEventListener('mouseenter',ev=>showTip(ev,r));
         bar.addEventListener('mousemove',ev=>moveTip(ev));
@@ -7700,6 +7718,7 @@ function renderMobilePjt(){
       bar.style.cursor='pointer';
       const dd=dayDiff(TODAY,r.edate);
       if(dd>=0&&dd<=15){const dt=document.createElement('span');dt.className='dday-tag'+(dd<=7?' pulse-urgent':' pulse');dt.textContent=dd===0?'D-DAY':`D-${dd}`;bar.appendChild(dt);}
+        if(dd>=0&&dd<=5&&!isDoneStatus(r.status)&&!isStopped(r.status))bar.classList.add('bar-urgent'); // 종료 D-5 이내 = 빨간 막대
       bar.addEventListener('click',ev=>{ev.stopPropagation();haptic(10);openDetailPanel({...r,type:r.type||''});});
       rr.appendChild(bar);
     }
