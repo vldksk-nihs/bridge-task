@@ -2153,6 +2153,20 @@ body.light #imgResizeView{
 .hm-edate{flex-shrink:0;text-align:right;line-height:1.25;}
 .hm-edate b{display:block;font-size:14px;color:var(--tx);font-variant-numeric:tabular-nums;}
 .hm-edate span{font-size:10px;color:var(--tx3);}
+
+/* 홈 종료 임박: 한 줄 (D-day | PJT | 매체 | 렙사·담당 | 팀 | 종료일) */
+.hm-end{flex-wrap:nowrap;gap:8px;padding:9px 2px;}
+.hm-pjt{flex:0 1 auto;min-width:0;max-width:34%;font-size:12.5px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hm-end .hm-media{flex:0 1 auto;min-width:0;font-size:12.5px;padding:1px 8px;}
+.hm-meta{flex:1 1 0;min-width:0;font-size:11px;color:var(--tx3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hm-end .hm-team{flex-shrink:0;}
+.hm-end .hm-edate{flex-shrink:0;font-size:10.5px;color:var(--tx3);white-space:nowrap;}
+.hm-end .hm-edate b{display:inline;font-size:13px;}
+@media(max-width:768px){
+  .hm-meta,.hm-end .hm-team{display:none;}
+  .hm-pjt{max-width:40%;font-size:12px;}
+  .hm-end .hm-media{font-size:11.5px;padding:1px 6px;}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -2169,96 +2183,60 @@ body.light #imgResizeView{
     </button>
   </div>
   <nav class="sb-nav">
-    <div class="sb-section">메인</div>
     <button class="sb-item" id="sbn-home" data-label="오늘" onclick="sbGo('home')">
       <span class="sb-ic">🏠</span> 오늘
     </button>
+
+    <div class="sb-section">일정 · 정산</div>
     <button class="sb-item active" id="sbn-gantt" data-label="타임라인" onclick="sbGo('gantt')">
       <span class="sb-ic sb-ic-anim-gantt">📅</span> 타임라인
     </button>
-    <button class="sb-item open" id="sbn-budget" data-label="예산 요약" onclick="sbToggleBudget()">
+    <button class="sb-item" id="sbn-budget-budget" data-label="예산 요약" onclick="sbGoBudget('budget')">
       <span class="sb-ic sb-ic-anim-budget">💵</span> 예산 요약
-      <span class="sb-arrow">▾</span>
     </button>
-    <div class="sb-sub open" id="sbBudgetSub">
-      <button class="sb-sub-item" id="sbn-budget-budget" onclick="sbGoBudget('budget')">
-        💰 예산 요약
-      </button>
-      <button class="sb-sub-item hide" id="sbn-budget-invoice" onclick="sbGoBudget('invoice')">
-        📄 거래명세서
-      </button>
-    </div>
-    <button class="sb-item open" id="sbn-leave" data-label="연차현황" onclick="sbToggleLeave()">
-      <span class="sb-ic sb-ic-anim-leave">🌴</span> 연차현황
-      <span class="sb-arrow">▾</span>
+    <button class="sb-item hide" id="sbn-budget-invoice" data-label="거래명세서" onclick="sbGoBudget('invoice')">
+      <span class="sb-ic">🧾</span> 거래명세서
     </button>
-    <div class="sb-sub open" id="sbLeaveSub">
-      <button class="sb-sub-item" id="sbn-leave-calendar" onclick="sbGoLeave('calendar')">
-        📅 달력
-      </button>
-      <button class="sb-sub-item hide" id="sbn-leave-summary" onclick="sbGoLeave('summary')">
-        📊 연차소진현황
-      </button>
-    </div>
-    <button class="sb-item open" id="sbn-keyword" data-label="광고현황" onclick="sbToggleKeyword()">
-      <span class="sb-ic sb-ic-anim-keyword">📈</span> 광고현황
-      <span class="sb-arrow">▾</span>
-    </button>
-    <div class="sb-sub open" id="sbKeywordSub">
-      <button class="sb-sub-item open" id="sbn-kw-naver" onclick="sbToggleKwNaver()">
-        🔵 네이버 키워드 <span class="sb-arrow2">▾</span>
-      </button>
-      <div class="sb-sub2 open" id="sbKwNaverSub">
-        <button class="sb-sub2-item" id="sbn-kw-naver-balance" onclick="sbGoKwNaver('balance')">
-          · 잔액 현황
-        </button>
-        <button class="sb-sub2-item" id="sbn-kw-naver-campaign" onclick="sbGoKwNaver('campaign')">
-          · 캠페인별 월비용
-        </button>
-        <button class="sb-sub2-item" id="sbn-kw-naver-charge" onclick="sbGoKwNaver('charge')">
-          · 충전 내역
-        </button>
-      </div>
-      <button class="sb-sub-item" id="sbn-kw-zigbang" onclick="sbGoKeyword('zigbang')">
-        🏠 직방/호갱노노
-      </button>
-    </div>
 
-    <div class="sb-section">매체</div>
-    <button class="sb-item open" id="sbn-media" data-label="매체안내" onclick="sbToggleMedia()">
-      <span class="sb-ic sb-ic-anim-media">📢</span> 매체안내
-      <span class="sb-arrow">▾</span>
+    <div class="sb-section">팀</div>
+    <button class="sb-item" id="sbn-leave-calendar" data-label="연차 달력" onclick="sbGoLeave('calendar')">
+      <span class="sb-ic sb-ic-anim-leave">🌴</span> 연차 달력
     </button>
-    <div class="sb-sub open" id="sbMediaSub">
-      <button class="sb-sub-item open" id="sbn-media-sms" onclick="sbToggleMediaSms()">
-        💬 문자광고 <span class="sb-arrow2">▾</span>
-      </button>
-      <div class="sb-sub2 open" id="sbMediaSmsSub">
-        <button class="sb-sub2-item" id="sbn-media-sms-check" onclick="sbGoMediaSms('check')">
-          · 집행 가능여부
-        </button>
-        <button class="sb-sub2-item hide" id="sbn-media-sms-edit" onclick="sbGoMediaSms('edit')">
-          · 가이드 문구 수정
-        </button>
-        <button class="sb-sub2-item" id="sbn-media-sms-guide" onclick="sbGoMediaSms('guide')">
-          · 분양 상세 가이드
-        </button>
-        <button class="sb-sub2-item" id="sbn-media-sms-targeting" onclick="sbGoMediaSms('targeting')">
-          · 타겟팅 리스트
-        </button>
-      </div>
-      <button class="sb-sub-item" id="sbn-media-utm" onclick="sbGoMedia('utm')">
-        🔗 UTM 생성
-      </button>
-    </div>
+    <button class="sb-item hide" id="sbn-leave-summary" data-label="연차소진현황" onclick="sbGoLeave('summary')">
+      <span class="sb-ic">📊</span> 연차소진현황
+    </button>
 
-    <div class="sb-section">기타 도구</div>
+    <div class="sb-section">광고</div>
+    <button class="sb-item" id="sbn-kw-naver" data-label="네이버 키워드" onclick="sbGoKeyword('naver')">
+      <span class="sb-ic sb-ic-anim-keyword">🔍</span> 네이버 키워드
+    </button>
+    <button class="sb-item" id="sbn-kw-zigbang" data-label="직방/호갱노노" onclick="sbGoKeyword('zigbang')">
+      <span class="sb-ic">🏠</span> 직방/호갱노노
+    </button>
+
+    <div class="sb-section">도구</div>
+    <button class="sb-item" id="sbn-media-sms" data-label="문자광고" onclick="sbGoMedia('sms')">
+      <span class="sb-ic sb-ic-anim-media">💬</span> 문자광고
+    </button>
+    <button class="sb-item" id="sbn-media-utm" data-label="UTM 생성" onclick="sbGoMedia('utm')">
+      <span class="sb-ic">🔗</span> UTM 생성
+    </button>
     <button class="sb-item" id="sbn-gif" data-label="GIF 제작" onclick="sbGo('gif')">
       <span class="sb-ic sb-ic-anim-gif">🎞</span> GIF 제작
     </button>
     <button class="sb-item" id="sbn-imgresize" data-label="이미지 리사이저" onclick="sbGo('imgresize')">
       <span class="sb-ic sb-ic-anim-resize">🖼</span> 이미지 리사이저
     </button>
+
+    <!-- v4.46: 예전 접이식·3단 메뉴 요소. 기존 스크립트가 ID로 참조하므로 숨긴 채 유지 (화면 안 탭으로 대체) -->
+    <div id="sbLegacy" style="display:none" aria-hidden="true">
+      <button id="sbn-budget"></button><div id="sbBudgetSub"></div>
+      <button id="sbn-leave"></button><div id="sbLeaveSub"></div>
+      <button id="sbn-keyword"></button><div id="sbKeywordSub"></div>
+      <div id="sbKwNaverSub"><button id="sbn-kw-naver-balance"></button><button id="sbn-kw-naver-campaign"></button><button id="sbn-kw-naver-charge"></button></div>
+      <button id="sbn-media"></button><div id="sbMediaSub"></div>
+      <div id="sbMediaSmsSub"><button id="sbn-media-sms-check"></button><button id="sbn-media-sms-edit"></button><button id="sbn-media-sms-guide"></button><button id="sbn-media-sms-targeting"></button></div>
+    </div>
   </nav>
   <div class="sb-bottom">
     <button class="sb-item hide" id="sbSettingsBtn" data-label="설정" onclick="openSettings()">
@@ -5561,12 +5539,12 @@ function renderHome(){
   const tabs=isAdminView?`<div class="hm-tabs">${['all',...teamLabels].map(t=>{
       const n=t==='all'?endList.length:endList.filter(x=>hmTeamOf(x.r)===t).length;
       return `<button class="hm-tab${homeEndTeam===t?' on':''}" onclick="homeSetEndTeam('${t}')">${t==='all'?'전체':t} <span>${n}</span></button>`;}).join('')}</div>`:'';
-  const endRows=endShown.slice(0,12).map(({r,d})=>`<div class="hm-li hm-end" onclick="homeOpenRow(${rows.indexOf(r)})">${hmDTag(d)}
-      <div class="hm-main">
-        <div class="t">${escHtml(r.pjt)}${isAdminView&&homeEndTeam==='all'?`<span class="hm-team">${escHtml(hmTeamOf(r))}</span>`:''}</div>
-        <div class="hm-det"><span class="hm-media">${escHtml(r.media)}</span>${r.bsa?`<span class="hm-bsa">${escHtml(r.bsa)}</span>`:''}${r.assignee?`<span class="hm-who">${escHtml(hmShort(r.assignee))}</span>`:''}</div>
-      </div>
-      <div class="hm-edate"><b>${r.edate.getMonth()+1}/${r.edate.getDate()}</b><span>${DOW[r.edate.getDay()]} 종료</span></div></div>`).join('');
+  const endRows=endShown.slice(0,12).map(({r,d})=>`<div class="hm-li hm-end" onclick="homeOpenRow(${rows.indexOf(r)})" title="${escHtml(r.pjt+' · '+r.media+(r.bsa?' · '+r.bsa:''))}">${hmDTag(d)}
+      <span class="hm-pjt">${escHtml(r.pjt)}</span>
+      <span class="hm-media">${escHtml(r.media)}</span>
+      <span class="hm-meta">${escHtml([r.bsa,hmShort(r.assignee)].filter(Boolean).join(' · '))}</span>
+      ${isAdminView&&homeEndTeam==='all'?`<span class="hm-team">${escHtml(hmTeamOf(r))}</span>`:''}
+      <span class="hm-edate"><b>${r.edate.getMonth()+1}/${r.edate.getDate()}</b> ${DOW[r.edate.getDay()]}</span></div>`).join('');
   const endPanel=`<div class="hm-panel"><div class="hm-ph"><b>⏰ 종료 임박 매체</b><span class="hm-cnt">${endShown.length}</span><span style="font-size:11px;color:var(--tx3)">14일 이내</span><button class="hm-more" onclick="homeGoGantt()">타임라인 →</button></div>
     ${tabs}
     ${endRows||'<div class="hm-empty">14일 안에 끝나는 일정이 없습니다</div>'}${endShown.length>12?`<div class="hm-empty" style="padding:8px">외 ${endShown.length-12}건</div>`:''}</div>`;
@@ -9993,6 +9971,38 @@ function deactivateSidebar(){
   });
 }
 
+
+
+/* ══ v4.46 사이드바 4묶음: 선택 표시 동기화 ══
+   예전 메뉴는 접이식/3단이라 함수마다 active 를 따로 켰다.
+   새 메뉴는 모두 1단이므로, 화면 전환이 끝날 때마다 현재 상태로 한 번에 다시 계산한다. */
+const SB_NEW_IDS=['sbn-home','sbn-gantt','sbn-budget-budget','sbn-budget-invoice','sbn-leave-calendar','sbn-leave-summary','sbn-kw-naver','sbn-kw-zigbang','sbn-media-sms','sbn-media-utm','sbn-gif','sbn-imgresize'];
+let _sbBudgetTab='budget',_sbLeaveTab='calendar',_sbAdTab='naver',_sbMediaTab='sms';
+function sbSyncNew(){
+  let on='sbn-'+view;
+  if(view==='budget')on='sbn-budget-'+(_sbBudgetTab==='invoice'?'invoice':'budget');
+  else if(view==='leave')on='sbn-leave-'+(_sbLeaveTab==='summary'?'summary':'calendar');
+  else if(view==='keyword')on='sbn-kw-'+(_sbAdTab==='zigbang'?'zigbang':'naver');
+  else if(view==='media')on='sbn-media-'+(_sbMediaTab==='utm'?'utm':'sms');
+  SB_NEW_IDS.forEach(id=>{const el=document.getElementById(id);if(el){el.classList.toggle('active',id===on);el.classList.remove('open');}});
+}
+(function(){
+  const wrap=(fn,setState)=>{
+    const orig=window[fn]; if(typeof orig!=='function')return;
+    window[fn]=function(...a){
+      if(setState&&a.length)setState(a[0]);
+      const r=orig.apply(this,a);
+      try{sbSyncNew();}catch(e){}
+      setTimeout(()=>{try{sbSyncNew();}catch(e){}},120); // 지연 전환(sbGoBudget 등) 대응
+      return r;
+    };
+  };
+  wrap('switchView');
+  wrap('switchSubTab',t=>{_sbBudgetTab=t;});
+  wrap('switchLeaveTab',t=>{_sbLeaveTab=t;});
+  wrap('switchAdTab',t=>{_sbAdTab=t;});
+  wrap('switchMediaTab',t=>{_sbMediaTab=t;});
+})();
 
 /* ══ 예산 서브메뉴 ══ */
 function sbToggleBudget(){
