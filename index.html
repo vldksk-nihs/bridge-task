@@ -2062,6 +2062,34 @@ body.light #imgResizeView{
 
   @media (prefers-reduced-motion: reduce){#imgResizeView, #imgResizeView *{transition:none!important;animation:none!important}}
 
+
+/* ══ v4.46 레이아웃 정렬 보정 (스타일 블록 맨 끝: 앞선 규칙들을 덮어씀) ══ */
+/* 간트 좌측 머리(62px)와 우측 날짜 머리(24+38+테두리1 = 63px)를 일치 → 행 1px 어긋남 해소 */
+.gcol-hd{height:63px;}
+/* 모바일: 뒤에 다시 선언된 데스크톱 사이드바 여백(210/52px)이 모바일 규칙을 덮어써 본문이 밀리던 문제 */
+@media(max-width:768px){
+  body.has-sidebar, body.sb-collapsed.has-sidebar{padding-left:0;}
+  body.has-sidebar .hdr, body.sb-collapsed.has-sidebar .hdr{left:0;}
+  body.sb-collapsed #sidebar{width:230px;}
+}
+/* 간트 월 라벨: 가로 스크롤해도 해당 월 이름이 왼쪽에 붙어 보이도록 */
+.dmonth-lbl{position:sticky;left:6px;white-space:nowrap;}
+/* 캠페인별 월비용 표: 가로 스크롤 시 고정 열과 행이 어긋나 보이던 문제
+   - collapse 테두리는 고정 칸에서 사라짐 → separate 로 전환
+   - 소계 칸 배경이 반투명이라 뒤 숫자가 비쳐 겹침 → 불투명 배경
+   - 계정 머리행 이름이 스크롤과 함께 밀려나 빈 줄처럼 보임 → 이름만 고정 */
+.kwc-pivot-table{border-collapse:separate;border-spacing:0;}
+.kwc-th-name,.kwc-camp-name,.kwc-subtotal-lbl,.kwc-grand-lbl{box-shadow:inset -1px 0 0 var(--bd2);}
+.kwc-subtotal-lbl{background:linear-gradient(rgba(79,110,247,.06),rgba(79,110,247,.06)),var(--sur);}
+.kwc-subtotal-row:hover .kwc-subtotal-lbl{background:linear-gradient(rgba(79,110,247,.1),rgba(79,110,247,.1)),var(--sur);}
+.kwc-acct-badge{position:sticky;left:12px;display:inline-block;}
+/* 모바일: 탭 줄이 넘치면 줄바꿈·세로로 찌그러지지 않고 가로로 밀어서 보기 */
+@media(max-width:768px){
+  .sub-tabs,.kw-subtabs,.sms-tool .sms-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .sub-tabs::-webkit-scrollbar,.kw-subtabs::-webkit-scrollbar,.sms-tool .sms-tabs::-webkit-scrollbar{display:none;}
+  .sub-tab,.kw-subtab,.sub-tabs::before,.kw-subtabs::before{white-space:nowrap;flex-shrink:0;}
+  .sms-tool .sms-tab-btn{white-space:nowrap;flex-shrink:0;font-size:13px;padding:9px 12px;}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -4757,7 +4785,7 @@ function renderDateHeader(){
         const dStart=new Date(tlStart);dStart.setDate(dStart.getDate()+curStart);
         const isTodayM=TODAY.getFullYear()===dStart.getFullYear()&&TODAY.getMonth()===dStart.getMonth();
         if(isTodayM)m.classList.add('istoday-m');
-        m.textContent=`${dStart.getFullYear()}년 ${dStart.getMonth()+1}월`;
+        m.innerHTML=`<span class="dmonth-lbl">${dStart.getFullYear()}년 ${dStart.getMonth()+1}월</span>`;
         monthRow.appendChild(m);
       }
       curMonth=ym;curStart=i;
