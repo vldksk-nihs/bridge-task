@@ -10,7 +10,7 @@
 <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoiQlJJTiBUYXNrIE1hbmFnZXIiLCJzaG9ydF9uYW1lIjoiQlJJTiIsInN0YXJ0X3VybCI6Ii4vIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJvcmllbnRhdGlvbiI6ImFueSIsImJhY2tncm91bmRfY29sb3IiOiIjMGIwZDE1IiwidGhlbWVfY29sb3IiOiIjNGY2ZWY3IiwiaWNvbnMiOlt7InNyYyI6ImRhdGE6aW1hZ2Uvc3ZnK3htbDt1dGY4LDxzdmcgeG1sbnM9JTI3aHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmclMjcgdmlld0JveD0lMjcwIDAgMTkyIDE5MiUyNz48cmVjdCB3aWR0aD0lMjcxOTIlMjcgaGVpZ2h0PSUyNzE5MiUyNyByeD0lMjczMiUyNyBmaWxsPSUyNyUyMzRmNmVmNyUyNy8+PHRleHQgeD0lMjc1MCUyNSUyNyB5PSUyNzU1JTI1JTI3IGRvbWluYW50LWJhc2VsaW5lPSUyN21pZGRsZSUyNyB0ZXh0LWFuY2hvcj0lMjdtaWRkbGUlMjcgZmlsbD0lMjclMjNmZmZmZmYlMjcgZm9udC1zaXplPSUyNzYwJTI3IGZvbnQtZmFtaWx5PSUyN3NhbnMtc2VyaWYlMjcgZm9udC13ZWlnaHQ9JTI3ODAwJTI3PkJSPC90ZXh0Pjwvc3ZnPiIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9zdmcreG1sIiwicHVycG9zZSI6ImFueSBtYXNrYWJsZSJ9XX0=">
 <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192' width='192' height='192'><rect width='192' height='192' rx='32' fill='%234f6ef7'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-size='60' font-family='sans-serif' font-weight='800'>BR</text></svg>">
 <title>BRIN Task Manager</title>
-<meta name="version" content="v4.43.0-beta">
+<meta name="version" content="v4.45.0-beta">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
@@ -155,6 +155,8 @@ select.fi{background:var(--sur2);border:1px solid var(--bd2);color:var(--tx);pad
 .s-pre{background:rgba(91,163,245,.14);color:var(--blue);}
 .s-end{background:rgba(240,101,101,.14);color:var(--red);}
 .s-done{background:rgba(100,110,140,.3);color:#8899bb;}
+.s-stop{background:rgba(232,93,93,.18);color:#e8706a;}
+body.light .s-stop{background:rgba(200,60,60,.12);color:#9c2b2b;}
 .s-send{background:rgba(245,160,51,.14);color:var(--orange);}
 /* 시작 전 — 아직 집행 전 구간 (옅은 노란색) */
 .s-todo{background:rgba(247,215,116,.16);color:#e8c65a;}
@@ -172,6 +174,8 @@ body.light .s-todo{background:rgba(214,168,20,.14);color:#8a6a05;}
 .bar-end{background:rgba(240,101,101,.8);color:#2a0606;}
 .bar-done{background:rgba(90,100,130,.75);color:#b0bcd0;background-image:repeating-linear-gradient(135deg,transparent,transparent 4px,rgba(0,0,0,.2) 4px,rgba(0,0,0,.2) 5px);}
 .bar-send{background:rgba(245,160,51,.85);color:#2a1700;}
+.bar-stop{background:rgba(200,80,80,.6);color:#ffd9d6;background-image:repeating-linear-gradient(135deg,transparent,transparent 4px,rgba(0,0,0,.22) 4px,rgba(0,0,0,.22) 5px);}
+body.light .bar-stop{background:rgba(190,70,70,.72);color:#fff;}
 .bar-todo{background:rgba(247,215,116,.82);color:#4a3600;}
 body.light .bar-todo{background:rgba(240,200,80,.92);color:#4a3600;}
 .dday-tag{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:700;color:var(--orange);z-index:6;pointer-events:none;background:rgba(11,13,21,.85);padding:1px 4px;border-radius:2px;border:1px solid var(--orange);}
@@ -878,8 +882,6 @@ body.light .gantt-bar,body.light .gbar{filter:brightness(.95);}
   /* 바텀시트 — 홈 인디케이터 여백 확보 */
   .detail-panel{max-height:calc(var(--app-h) - 56px);padding-bottom:var(--sab);}
   .dp-body{padding-bottom:calc(20px + var(--sab));}
-  #todoPanel{padding-bottom:var(--sab);}
-  .td-body{padding-bottom:calc(24px + var(--sab));}
 
   /* 전체화면 모달 하단 여백 */
   .mc{padding-bottom:calc(18px + var(--sab));}
@@ -1823,88 +1825,6 @@ body.has-sidebar.has-ai #aiFloatBtn{display:flex;}
 }
 #reconnectBanner .rb-btn:hover{filter:brightness(1.1);}
 
-/* ══ 팀별 ToDo 게시판 (우측 슬라이드 패널) ══════════════ */
-#todoPanel{position:fixed;top:0;right:-420px;width:400px;max-width:100vw;height:var(--app-h);
-  background:var(--sur);border-left:1px solid var(--bd2);z-index:320;
-  display:flex;flex-direction:column;transition:right .25s cubic-bezier(.4,0,.2,1);
-  box-shadow:-8px 0 32px rgba(0,0,0,.4);}
-#todoPanel.open{right:0;}
-#todoOverlay{position:fixed;inset:0;z-index:319;display:none;}
-#todoOverlay.open{display:block;}
-.td-head{display:flex;align-items:center;gap:8px;padding:16px 16px 12px;border-bottom:1px solid var(--bd);flex-shrink:0;}
-.td-title{font-size:14px;font-weight:800;color:var(--tx);}
-.td-close{width:26px;height:26px;border-radius:5px;background:var(--sur2);border:1px solid var(--bd2);
-  color:var(--tx2);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none;}
-.td-close:hover{background:var(--sur3);color:var(--tx);}
-.td-tabs{display:flex;gap:4px;padding:10px 16px;border-bottom:1px solid var(--bd);flex-wrap:wrap;flex-shrink:0;}
-.td-tab{padding:5px 12px;border-radius:14px;border:1px solid var(--bd2);background:var(--sur2);
-  color:var(--tx2);font-size:11.5px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s;}
-.td-tab:hover{background:var(--sur3);color:var(--tx);}
-.td-tab.on{background:var(--pri);color:#fff;border-color:var(--pri);}
-.td-tab .td-tab-cnt{font-size:10px;opacity:.8;margin-left:3px;}
-.td-body{flex:1;overflow-y:auto;padding:12px 16px 24px;}
-.td-teamname{font-size:12px;font-weight:700;color:var(--pri);padding:4px 2px;}
-.td-orphan{background:rgba(245,160,51,.09);border:1px solid rgba(245,160,51,.32);border-radius:8px;
-  padding:9px 12px;margin-bottom:12px;font-size:11px;color:var(--orange);line-height:1.6;}
-.td-orphan span{color:var(--tx2);}
-.td-subtabs{display:flex;gap:0;border-bottom:1px solid var(--bd);margin:-2px 0 14px;}
-.td-subtab{flex:1;padding:8px 4px;border:none;background:none;color:var(--tx3);
-  font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
-  border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s;}
-.td-subtab:hover{color:var(--tx2);}
-.td-subtab.on{color:var(--pri);border-bottom-color:var(--pri);}
-.td-subtab-cnt{display:inline-block;margin-left:5px;background:var(--sur3);color:var(--tx2);
-  border-radius:9px;padding:1px 7px;font-size:10px;font-weight:800;}
-.td-subtab.on .td-subtab-cnt{background:var(--pri);color:#fff;}
-.td-addbox{display:flex;flex-direction:column;gap:6px;background:var(--sur2);border:1px solid var(--bd2);
-  border-radius:8px;padding:10px;margin-bottom:14px;}
-.td-addbox input,.td-addbox select{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:6px;
-  border:1px solid var(--bd2);background:var(--sur3);color:var(--tx);font-size:12.5px;font-family:inherit;}
-.td-addbox input:focus,.td-addbox select:focus{border-color:var(--pri);outline:none;}
-.td-addrow{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-.td-sec{font-size:11px;font-weight:700;color:var(--tx3);margin:4px 0 7px;display:flex;align-items:center;gap:6px;cursor:default;}
-.td-sec.clickable{cursor:pointer;}
-.td-sec.clickable:hover{color:var(--tx2);}
-.td-item{display:flex;align-items:flex-start;gap:9px;background:var(--sur2);border:1px solid var(--bd);
-  border-radius:8px;padding:9px 11px;margin-bottom:6px;transition:.12s;}
-.td-item:hover{border-color:var(--bd2);}
-.td-item.done{opacity:.55;}
-.td-chk{flex:none;width:17px;height:17px;margin-top:1px;cursor:pointer;accent-color:var(--green);}
-.td-main{flex:1;min-width:0;}
-.td-text{font-size:12.5px;color:var(--tx);line-height:1.45;word-break:break-word;}
-.td-item.done .td-text{text-decoration:line-through;color:var(--tx2);}
-.td-meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:5px;font-size:10.5px;}
-.td-who{color:var(--tx3);}
-.td-dday{padding:1px 7px;border-radius:9px;font-weight:700;}
-.td-dday.over{background:rgba(240,101,101,.16);color:var(--red);}
-.td-dday.soon{background:rgba(245,160,51,.16);color:var(--orange);}
-.td-dday.ok{background:var(--sur3);color:var(--tx3);}
-.td-dday.pulse{animation:dpulse 2.2s ease-in-out infinite;}
-.td-done-at{color:var(--tx3);}
-.td-acts{display:flex;gap:3px;flex:none;}
-.td-acts button{background:none;border:1px solid transparent;border-radius:5px;color:var(--tx3);
-  cursor:pointer;font-size:11px;padding:2px 6px;line-height:1.3;}
-.td-acts button:hover{border-color:var(--bd2);color:var(--tx);}
-.td-acts button.td-del:hover{border-color:var(--red);color:var(--red);}
-.td-empty{padding:26px 10px;text-align:center;color:var(--tx3);font-size:12px;line-height:1.7;}
-.td-editrow{display:flex;flex-direction:column;gap:6px;width:100%;}
-.td-editrow input,.td-editrow select{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;
-  border:1px solid var(--pri);background:var(--sur3);color:var(--tx);font-size:12.5px;font-family:inherit;}
-.td-editbtns{display:flex;gap:6px;justify-content:flex-end;}
-.td-readonly{font-size:10.5px;color:var(--tx3);font-style:italic;padding:2px 0;}
-/* 필터바 ToDo 버튼 */
-#todoOpenBtn{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:6px 12px;
-  white-space:nowrap;line-height:1;position:relative;}
-#todoOpenBtn .td-badge{background:var(--red);color:#fff;border-radius:9px;padding:1px 6px;
-  font-size:9.5px;font-weight:800;display:none;}
-#todoOpenBtn.has-due .td-badge{display:inline-block;}
-@media(max-width:768px){
-  #todoPanel{width:100%;right:-100%;}
-  #todoOpenBtn{padding:6px 9px;}
-  #todoOpenBtn .td-tx{display:none;}
-  #todoOpenBtn .td-ic{font-size:15px;}
-}
-
 /* ══ 기타 도구 · GIF 제작기 ══════════════════════════
    원본 CSS 전체를 #gifToolView 하위로 스코프.
    .toast .logo .fi .brow .over .show 가 앱과 이름이 겹치므로
@@ -2262,7 +2182,7 @@ body.light #imgResizeView{
 
 <header class="hdr">
   <button id="sbHamburger" onclick="toggleSidebar()" title="메뉴">☰</button>
-  <div class="logo">BRIN <em>TASK</em> MANAGER <span class="ver" title="버전">v4.43.0-beta</span></div>
+  <div class="logo">BRIN <em>TASK</em> MANAGER <span class="ver" title="버전">v4.45.0-beta</span></div>
   <nav class="tabs">
     <button class="tab on" onclick="switchView('gantt')"><span class="tab-ic">📊</span><span class="tab-text">📊 타임라인</span></button>
     <button class="tab" id="budgetTab" onclick="switchView('budget')"><span class="tab-ic">💰</span><span class="tab-text">💰 예산 요약</span></button>
@@ -2305,8 +2225,6 @@ body.light #imgResizeView{
   <a class="btn btn-g" id="reportLinkBtn" href="https://brin-meta.vldksk.workers.dev/"
     target="_blank" rel="noopener noreferrer" title="메타 · 키워드광고 리포트 (새 탭으로 열기)">
     <span class="rp-ic">📊</span><span class="rp-tx">리포트</span><span class="rp-ext">↗</span></a>
-  <button class="btn btn-g" id="todoOpenBtn" onclick="openTodoPanel()" title="팀별 ToDo 게시판">
-    <span class="td-ic">✅</span><span class="td-tx">ToDo</span><span class="td-badge">0</span></button>
   <div class="sep"></div>
   <div class="nav-g" id="navG">
     <button class="btn-ic" onclick="shiftTL(-30)">&#8249;</button>
@@ -3140,19 +3058,6 @@ body.light #imgResizeView{
   </div>
 </div>
 <div class="detail-overlay" id="detailOverlay" onclick="closeDetailPanel()"></div>
-<!-- ══ 팀별 ToDo 게시판 ══════════════════════════════════ -->
-<div id="todoOverlay" onclick="closeTodoPanel()"></div>
-<aside id="todoPanel">
-  <div class="td-head">
-    <span class="td-title">✅ ToDo</span>
-    <span id="todoSync" style="font-size:10px;color:var(--tx3);flex:1"></span>
-    <button class="td-close" onclick="refreshTodo()" title="새로고침">↻</button>
-    <button class="td-close" onclick="closeTodoPanel()" title="닫기">✕</button>
-  </div>
-  <div class="td-tabs" id="todoTabs"></div>
-  <div class="td-body" id="todoBody"></div>
-</aside>
-
 <div class="loading-ov" id="loadingOv"><div class="spin-sm"></div><span id="loadingMsg">데이터를 불러오는 중...</span></div>
 <div class="toast-wrap" id="toastWrap"></div>
 
@@ -3622,7 +3527,6 @@ const PASS_REMEMBER_DAYS=30; // 패스프레이즈 기억 기간(일) // Apps Sc
 // ── 팀 구성 ──────────────────────────────────────────────
 // admin(관리자): 전체 PJT 확인
 // 1·2·3팀: 소속 담당자 PJT만 확인
-// ⚠ label 은 ToDo 시트 B열에 그대로 저장되므로 변경 시 기존 행도 같이 고쳐야 한다
 const TEAMS={
   admin:{
     label:'관리자',
@@ -3691,20 +3595,57 @@ function getTeamBudgetGroups(allGroups){
 // ── 기본값 (자동 입력) ──────────────────────────
 const DEFAULTS={
   clientId:'107914434509-irubt2vfoobehcpvssnoq49iq6hntq9c.apps.googleusercontent.com',
-  sheetId:'18ElJLMbbeqi-6X7lOm2maS9hpiGhkp_l5NjAEp00EXE',
+  // v2 스프레드시트 (2026_매체 집행 일정관리 v2) — 2026-12-11 이관
+  sheetId:'1uvGVbhN6-OaS1EFS231LFHMyq6OTlE1K67nSJetw4Gw',
+  // ⚠ 이 탭은 세 팀 시트를 모으는 FILTER/VSTACK 수식 결과다. 읽기 전용.
+  //    등록·수정·삭제는 반드시 TEAM_SHEETS 의 팀 시트에 해야 한다.
   sheetName:'매체_집행_일정_관리',
-  range:'A:L',
+  range:'A:O',
   headerRow:1,
   pollMin:30,
-  cols:{type:0,bsa:1,pjt:2,media:3,status:4,sdate:5,edate:6,period:7,memo:8,assignee:9,budget:10,spent:11}
+  cols:{type:0,bsa:1,pjt:2,media:3,status:4,sdate:5,edate:6,period:7,memo:8,assignee:9,budget:10,spent:11,
+        settle:12,pjtId:13,team:14}
 };
+
+/* ══ v2 팀 시트 ════════════════════════════════════════
+   A 대행사 · B 렙사 · C PJT · D 운영매체 · E 상태 · F 시작일
+   G 종료일(수식) · H 집행 기간 · I 비고 · J 담당자 · K 견적
+   L 실집행금액 · M 정산상태                                  */
+const TEAM_SHEETS       = { team1:'SJ PJT', team2:'dch PJT', team3:'jae PJT' };
+const TEAM_SHEET_RANGE  = 'A:M';
+const TEAM_LABEL_KEY    = { '1팀':'team1', '2팀':'team2', '3팀':'team3' };
+
+// 이메일 → 팀 키 (팀 시트가 있는 팀만)
+function teamKeyForEmail(email){
+  const e=String(email||'').trim().toLowerCase();
+  if(!e) return null;
+  for(const k of Object.keys(TEAM_SHEETS)){
+    const t=TEAMS[k];
+    if(t && (t.members||[]).some(m=>String(m).trim().toLowerCase()===e)) return k;
+  }
+  return null;
+}
+// 행 → 입력해야 할 팀 시트 (취합탭 O열 '팀' 우선, 없으면 담당자 이메일)
+function teamSheetForRow(r){
+  const lbl=String((r&&r.team)||'').trim();
+  if(TEAM_LABEL_KEY[lbl]) return TEAM_SHEETS[TEAM_LABEL_KEY[lbl]];
+  const k=teamKeyForEmail(r&&r.assignee);
+  return k ? TEAM_SHEETS[k] : null;
+}
+// 담당자 → 팀 시트 (모르면 로그인한 사람의 팀)
+function teamSheetForAssignee(email){
+  const k=teamKeyForEmail(email);
+  if(k) return TEAM_SHEETS[k];
+  const mk=teamKeyForEmail(typeof userEmail!=='undefined'?userEmail:'');
+  return mk ? TEAM_SHEETS[mk] : null;
+}
 
 let CFG={...DEFAULTS, cols:{...DEFAULTS.cols}};
 
 // 기존 저장값 강제 리셋 (v3 신규 키 사용)
 function loadCFG(){
   try{
-    const s=safeStorage.get('brin_cfg_v4');
+    const s=safeStorage.get('brin_cfg_v5');
     if(s){const saved=JSON.parse(s);CFG={...DEFAULTS,...saved,cols:{...DEFAULTS.cols,...(saved.cols||{})}};}
     else CFG={...DEFAULTS, cols:{...DEFAULTS.cols}};
   }catch(e){CFG={...DEFAULTS, cols:{...DEFAULTS.cols}};}
@@ -3722,8 +3663,10 @@ function saveCFG(){
     status:+document.getElementById('c4').value,sdate:+document.getElementById('c5').value,
     edate:+document.getElementById('c6').value,period:+document.getElementById('c7').value,
     memo:+document.getElementById('c8').value,assignee:+document.getElementById('c9').value,
-    budget:+document.getElementById('c10').value,spent:+document.getElementById('c11').value};
-  safeStorage.set('brin_cfg_v4',JSON.stringify(CFG));
+    budget:+document.getElementById('c10').value,spent:+document.getElementById('c11').value,
+    // v2 추가 열 — 설정 UI 에 없으므로 기본값을 유지한다
+    settle:DEFAULTS.cols.settle,pjtId:DEFAULTS.cols.pjtId,team:DEFAULTS.cols.team};
+  safeStorage.set('brin_cfg_v5',JSON.stringify(CFG));
   // Groq API 키 / 모델 (관리자만 해당 영역에 접근)
   const groqKey=document.getElementById('cfgGroqKey').value.trim();
   const groqModel=document.getElementById('cfgGroqModel').value.trim()||'llama-3.3-70b-versatile';
@@ -3734,7 +3677,7 @@ function saveCFG(){
 function resetDefaults(){
   if(!confirm('설정값을 기본값으로 복원하시겠습니까?'))return;
   CFG={...DEFAULTS, cols:{...DEFAULTS.cols}};
-  safeStorage.remove('brin_cfg_v4');
+  safeStorage.remove('brin_cfg_v5');
   fillSettingsForm();
   showToast('기본값으로 복원되었습니다.','ok');
 }
@@ -4194,12 +4137,16 @@ function isEmail(s){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s).trim());}
 
 // 진행중/종료예정/시작전/확인중 → 모두 '진행중'으로 표시(s-on, bar-on)
 // 진행중으로 표기할 상태값: 진행중/확인중/시작전/전달/대기/연장예정/종료예정 → 모두 '진행중'
-function isOngoing(s){return /진행|시작|확인|전달|대기|연장|종료예정|예정/.test((s||'').replace(/\s/g,''));}
+// v2 상태(집행): 시작 전 / 진행 중 / 대기 / 종료 예정 / 연장 예정 / 종료 / 중단
+// v2 정산상태(M): 미발행 / 확인 중 / 전달 / 계산서 발행 완료
+function isStopped(s){return String(s||'').replace(/\s/g,'')==='중단';}
+function isOngoing(s){if(isStopped(s))return false;return /진행|시작|확인|전달|대기|연장|종료예정|예정/.test((s||'').replace(/\s/g,''));}
 // 종료 판단: '종료' 포함(예정 제외) 또는 '계산서 발행 완료'
 function isDoneStatus(s){const st=String(s||'').trim();return (st.includes('종료')&&!st.includes('예정'))||st.includes('계산서 발행 완료');}
 function displayStatus(s){
   if(!s)return'';
   if(isDoneStatus(s))return'종료';
+  if(isStopped(s))return'중단';
   if(isNotStarted(s))return'시작 전';
   if(isOngoing(s))return'진행중';
   return s;
@@ -4211,8 +4158,8 @@ function isNotStarted(s){
   const st=String(s||'').replace(/\s/g,'');
   return st.includes('시작')&&!isDoneStatus(s);
 }
-function scls(s){if(!s)return'';if(isDoneStatus(s))return's-done';if(isNotStarted(s))return's-todo';if(isOngoing(s))return's-on';return's-pre';}
-function bcls(s){if(!s)return'bar-pre';if(isDoneStatus(s))return'bar-done';if(isNotStarted(s))return'bar-todo';if(isOngoing(s))return'bar-on';return'bar-pre';}
+function scls(s){if(!s)return'';if(isDoneStatus(s))return's-done';if(isStopped(s))return's-stop';if(isNotStarted(s))return's-todo';if(isOngoing(s))return's-on';return's-pre';}
+function bcls(s){if(!s)return'bar-pre';if(isDoneStatus(s))return'bar-done';if(isStopped(s))return'bar-stop';if(isNotStarted(s))return'bar-todo';if(isOngoing(s))return'bar-on';return'bar-pre';}
 function mcls(m){if(!m)return'm-default';const l=m.toLowerCase();if(l.includes('나스'))return'm-nas';if(l.includes('카페'))return'm-naver';if(l.includes('m2'))return'm-m2';if(l.includes('meta')||l.includes('메타'))return'm-meta';if(l.includes('kakao')||l.includes('카카오'))return'm-kakao';if(l.includes('youtube')||l.includes('유튜브'))return'm-youtube';if(l.includes('거래명세서'))return'm-gm';return'm-default';}
 
 // ── OAUTH ──────────────────────────────────────
@@ -4288,8 +4235,6 @@ function handleLogout(){
   if(_tokenWatchTimer)clearInterval(_tokenWatchTimer);
   _tokenMode='interactive';_silentTry=0;_silentBusy=false;_lastSilentAt=0;hideReconnectBanner();
   _grantedScope='';safeStorage.remove('brin_scope');
-  todoData=[];todoTeamFilter='';todoStatusTab='open';todoEditingId=null;_todoSheetName=null;_todoSheetMissing=false;_todoSheetTitles=[];clearInterval(_todoPollTimer);
-  if(typeof closeTodoPanel==='function')closeTodoPanel();
   ['ganttView','budgetView','leaveView','keywordView','mediaInfoView','gifToolView','imgResizeView','fbar','syncWrap','refBtn','logoutBtn','settingsBtn','themeBtn','userInfo','mediaInfoTab','smsTabEditBtn','scheduleAddBtn'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hide');});
   document.getElementById('lscreen').classList.remove('hide');
   document.getElementById('loginBtn').classList.remove('hide');
@@ -4515,8 +4460,6 @@ async function fetchData(isManual){
     }catch(e){console.warn('[BRIN-kwc] parse',e);}
     // 충전내역은 시트가 없을 수 있어서 별도 안전 조회
     fetchChargeSheetSafe();
-    // ToDo 도 시트가 없을 수 있어 단독 조회 (뱃지 갱신용)
-    fetchTodoSafe(true);
     // [3][4] 직방/호갱노노 — 항상 최신 데이터로 갱신
     try{
       parseZbBrin((valueRanges[3]&&valueRanges[3].values)||[]);
@@ -4566,13 +4509,17 @@ function parseSheet(values){
     // 날짜 없는 행 처리:
     //  - 상태가 '확인 중'/'확인중' → isPending=true 로 포함 (일정 조정중 표기)
     //  - 그 외 → 제외 (의미없는 행 방지)
-    const isPending=(!sd||!ed)&&/확인/.test(status.replace(/\s/g,''));
+    // v2: '확인 중' 은 상태(E)에서 정산상태(M)로 옮겨졌다 → 두 열을 함께 본다
+    const settle=String(r[C.settle]||'').trim();
+    const isPending=(!sd||!ed)&&/확인/.test((status+settle).replace(/\s/g,''));
     if((!sd||!ed)&&!isPending){skippedNoDate++;continue;}
     let assigneeRaw=String(r[C.assignee]||'').trim();
     if(/^[₩\d,\s]+$/.test(assigneeRaw))assigneeRaw='';
     rows.push({
       type:r[C.type]||'',bsa:r[C.bsa]||'',pjt,media,
-      status,sdate:sd,edate:ed,
+      status,settle,sdate:sd,edate:ed,
+      pjtId:String(r[C.pjtId]||'').trim(),   // N pjt_id (v2)
+      team:String(r[C.team]||'').trim(),     // O 팀 (v2) — 쓰기 대상 팀 시트 판정에 사용
       period:r[C.period]||'',memo:r[C.memo]||'',sheetNote:'',
       assignee:assigneeRaw,
       isPending,  // 일정 조정중 플래그
@@ -4653,8 +4600,8 @@ function applyFilter(){
     // 거래명세서: 계산서 발행 완료(=종료)는 진행중 필터에서 제외
     // 단, 거래명세서 탭(renderInvoice)에서는 별도 처리하므로 여기서 rows에는 포함 유지
     if(isInvoice(r)){
-      if(sf==='진행중'&&isDoneStatus(r.status))return false;
-      if(sf==='종료'&&!isDoneStatus(r.status))return false;
+      if(sf==='진행중'&&isInvDone(r))return false;
+      if(sf==='종료'&&!isInvDone(r))return false;
     } else {
       if(sf==='진행중'){if(!isOngoing(r.status))return false;}
       else if(sf==='종료'){if(!isDoneStatus(r.status))return false;}
@@ -4842,10 +4789,15 @@ function renderDateHeader(){
 
 // ── BUDGET ────────────────────────────────────
 function isInvoice(r){return (r.media||'').includes('거래명세서');}
-function isIssued(status){
-  const s=String(status||'').trim();
+// v2: 발행 여부는 M '정산상태'. 구버전 데이터 호환으로 상태(E)도 함께 본다.
+function isIssued(x){
+  const s = (x && typeof x === 'object')
+    ? `${x.settle||''} ${x.status||''}`
+    : String(x||'');
   return s.includes('계산서 발행 완료');
 }
+// 거래명세서 행의 '완료' 판정 (정산상태 우선)
+function isInvDone(r){ return isIssued(r) || isDoneStatus(r && r.status); }
 
 let currentSubTab='budget';
 let selectedInvYear=TODAY.getFullYear(); // 기본값: 현재 연도
@@ -4886,7 +4838,7 @@ function buildInvoiceFilters(){
   if(yearTabsEl){
     yearTabsEl.innerHTML=years.map(y=>{
       const yCnt=allInv.filter(r=>r.edate.getFullYear()===y).length;
-      const yPending=allInv.filter(r=>r.edate.getFullYear()===y&&!isIssued(r.status)).length;
+      const yPending=allInv.filter(r=>r.edate.getFullYear()===y&&!isIssued(r)).length;
       const badge=yPending>0?`⏳ ${yPending}건`:` ✅ ${yCnt}건`;
       return `<button class="inv-year-tab${y===selectedInvYear?' on':''}" onclick="selectInvYear(${y})">
         ${y}년 <span class="ytab-cnt">${badge}</span>
@@ -4961,7 +4913,7 @@ function renderInvoice(){
   });
   // 정렬
   invFiltered.sort((a,b)=>{
-    const ai=isIssued(a.status)?1:0,bi=isIssued(b.status)?1:0;
+    const ai=isIssued(a)?1:0,bi=isIssued(b)?1:0;
     if(sortVal==='pending'){if(ai!==bi)return ai-bi;return b.edate-a.edate;}
     if(sortVal==='issued'){if(ai!==bi)return bi-ai;return b.edate-a.edate;}
     if(sortVal==='amount')return b.budget-a.budget;
@@ -4969,9 +4921,9 @@ function renderInvoice(){
   });
   // 요약카드 (선택 연도 기준)
   const yearInv=allInv.filter(r=>r.edate.getFullYear()===selectedInvYear);
-  const total=yearInv.length,issued=yearInv.filter(r=>isIssued(r.status)).length,pending=total-issued;
+  const total=yearInv.length,issued=yearInv.filter(r=>isIssued(r)).length,pending=total-issued;
   const totalAmt=yearInv.reduce((s,r)=>s+r.budget,0);
-  const issuedAmt=yearInv.filter(r=>isIssued(r.status)).reduce((s,r)=>s+r.budget,0);
+  const issuedAmt=yearInv.filter(r=>isIssued(r)).reduce((s,r)=>s+r.budget,0);
   topEl.innerHTML=`<div class="inv-sum-cards">
     <div class="inv-sum-card"><span class="inv-sum-lbl">전체</span><span class="inv-sum-val">${total}건</span><span class="inv-sum-sub">${fmtMoney(totalAmt)}</span></div>
     <div class="inv-sum-card pending-card"><span class="inv-sum-lbl">⏳ 미발행</span><span class="inv-sum-val">${pending}건</span><span class="inv-sum-sub">${fmtMoney(totalAmt-issuedAmt)}</span></div>
@@ -4990,14 +4942,14 @@ function renderInvoice(){
     gridEl.innerHTML='';
     Object.keys(byMonth).sort().forEach(monthKey=>{
       const items=byMonth[monthKey];const[y,m]=monthKey.split('.');
-      const pCnt=items.filter(r=>!isIssued(r.status)).length;
+      const pCnt=items.filter(r=>!isIssued(r)).length;
       const mDiv=document.createElement('div');mDiv.className='inv-month-group';
       mDiv.innerHTML=`<div class="inv-month-label">📅 ${y}년 ${parseInt(m)}월
         ${pCnt>0?`<span class="inv-m-badge" style="background:rgba(245,160,51,.15);color:var(--orange)">⏳ 미발행 ${pCnt}건</span>`:''}
         ${pCnt===0?`<span class="inv-m-badge" style="background:rgba(45,217,143,.12);color:var(--green)">✅ 전체 발행완료</span>`:''}
       </div>`;
       items.forEach(r=>{
-        const iss=isIssued(r.status);
+        const iss=isIssued(r);
         const card=document.createElement('div');card.className=`inv-card ${iss?'inv-card-issued':'inv-card-pending'}`;
         const period=`${r.sdate.toLocaleDateString('ko-KR',{month:'2-digit',day:'2-digit'})} ~ ${r.edate.toLocaleDateString('ko-KR',{month:'2-digit',day:'2-digit'})}`;
         card.innerHTML=`
@@ -5024,7 +4976,7 @@ function renderInvoice(){
     yearInv.forEach(r=>{
       const k=String(r.edate.getMonth()+1).padStart(2,'0');
       if(!byM[k])byM[k]={total:0,issued:0,amt:0};
-      byM[k].total++;if(isIssued(r.status))byM[k].issued++;byM[k].amt+=r.budget;
+      byM[k].total++;if(isIssued(r))byM[k].issued++;byM[k].amt+=r.budget;
     });
     const maxTotal=Math.max(...Object.values(byM).map(v=>v.total),1);
     const annualRows=Object.entries(byM).sort(([a],[b])=>a.localeCompare(b)).map(([mo,v])=>{
@@ -5291,7 +5243,6 @@ document.addEventListener('keydown',e=>{
   // ESC — 모든 모달 닫기
   if(e.key==='Escape'){
     closeDetailPanel();closeSettings();closeLeavePersonMo();
-    if(typeof closeTodoPanel==='function')closeTodoPanel();
   }
   // 입력 중일 때는 단축키 무시
   if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT')return;
@@ -9876,11 +9827,12 @@ let _aiHistory = []; // 대화 이력
    📝 일정 등록 (관리자 전용) - Sheets API 직접 append
 ══════════════════════════════════════════════════════ */
 
-// 상태값 고정 목록 (시트에서 확인된 전체 상태값)
+// v2 상태(E) — 집행 상태만. 정산 관련 값은 M '정산상태' 로 분리됐다.
 const SCHEDULE_STATUS_OPTIONS = [
-  '시작 전','진행 중','중단','종료','종료 예정',
-  '연장 예정','확인 중','대기','전달','계산서 발행 완료'
+  '시작 전','진행 중','대기','종료 예정','연장 예정','종료','중단'
 ];
+// v2 정산상태(M)
+const SETTLE_STATUS_OPTIONS = ['미발행','확인 중','전달','계산서 발행 완료'];
 
 let _saEditRow = null;   // null = 신규 등록, 객체 = 해당 행 수정
 
@@ -9916,6 +9868,12 @@ function _saPrepareModal(){
   document.getElementById('saStatus').innerHTML =
     mergedStatuses.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
 
+  // 정산상태(M): v2 신규 열
+  const mergedSettles = [...new Set([...SETTLE_STATUS_OPTIONS, ...uniq('settle')])];
+  document.getElementById('saSettle').innerHTML =
+    '<option value="">(없음)</option>' +
+    mergedSettles.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+
   // 담당자(J): 시트 값 + TEAMS 멤버
   let allAssignees = uniq('assignee');
   if(typeof TEAMS !== 'undefined'){
@@ -9935,7 +9893,33 @@ function _saPrepareModal(){
   document.getElementById('saError').style.display = 'none';
   const hintEl = document.getElementById('saDateHint');
   if(hintEl) hintEl.textContent = '';
+  const stEl = document.getElementById('saSettle'); if(stEl) stEl.value='';
+  _saUpdateSheetHint();
   return true;
+}
+
+/* 지금 입력값이 어느 팀 시트에 저장되는지 보여준다 */
+function _saUpdateSheetHint(){
+  const el = document.getElementById('saSheetHint');
+  if(!el) return;
+  if(_saEditRow){
+    const sn = teamSheetForRow(_saEditRow);
+    el.textContent = sn ? `${sn} 시트` : '⚠ 담당 팀 미확인';
+    el.style.color = sn ? 'var(--tx2)' : 'var(--orange)';
+    return;
+  }
+  const sel = document.getElementById('saAssignee');
+  const v = sel ? (sel.value === '__custom__'
+      ? (document.getElementById('saAssigneeCustom').value||'').trim()
+      : sel.value) : '';
+  const sn = teamSheetForAssignee(v);
+  if(sn){
+    el.textContent = `${sn} 시트` + (v ? '' : ' (내 팀)');
+    el.style.color = 'var(--tx2)';
+  } else {
+    el.textContent = '⚠ 담당자의 팀을 알 수 없음';
+    el.style.color = 'var(--orange)';
+  }
 }
 
 // select 에 값 세팅 — 목록에 없으면 '직접 입력'으로 전환
@@ -10015,6 +9999,7 @@ function _saUpdateDateHint(){
 function openScheduleAddModal(){
   if(!_saPrepareModal()) return;
   _saEditRow = null;
+  _saUpdateSheetHint();
   document.getElementById('saDeleteBtn').classList.add('hide');
   document.getElementById('saModalTitle').textContent = '📝 신규 일정 등록';
   document.getElementById('saSaveBtn').textContent = '등록';
@@ -10044,11 +10029,20 @@ function openScheduleEditModal(r){
   document.getElementById('saMemo').value   = r.memo || '';
   document.getElementById('saBudget').value = r.budget || '';
   document.getElementById('saSpent').value  = r.spent  || '';
+  const se = document.getElementById('saSettle');
+  if(se){
+    const sv = (r.settle||'').trim();
+    if(sv && ![...se.options].some(o=>o.value===sv)){
+      se.insertAdjacentHTML('beforeend', `<option value="${escHtml(sv)}">${escHtml(sv)}</option>`);
+    }
+    se.value = sv;
+  }
+  _saUpdateSheetHint();
 
   document.getElementById('saDeleteBtn').classList.toggle('hide', !canManageSchedule());
   _saUpdateDateHint();   // 시트 종료일은 그대로 두고 안내만 갱신
   document.getElementById('saModalTitle').textContent =
-    `✏ 일정 수정  (시트 ${_saSheetRowNo(r)}행)`;
+    `✏ 일정 수정  (${teamSheetForRow(r) || '담당 팀 미확인'})`;
   document.getElementById('saSaveBtn').textContent = '저장';
   document.getElementById('scheduleAddOverlay').style.display = 'flex';
 }
@@ -10119,64 +10113,101 @@ function _saToggleAssigneeCustom(){
    PJT + 매체 + 시작일 + 종료일 4개가 모두 같은 행을 시트에서 재탐색한다.
    행 번호만 믿으면 그 사이 행 삽입/삭제로 엉뚱한 행을 건드릴 수 있고,
    같은 PJT·매체가 연장으로 여러 줄인 경우도 날짜까지 봐야 구분된다. */
-async function _saResolveSheetRow(target){
-  const C = CFG.cols;
-  const rm = String(CFG.range||'A:L').match(/^([A-Za-z]+)\d*:([A-Za-z]+)\d*$/);
-  const colA = rm ? rm[1] : 'A', colZ = rm ? rm[2] : 'L';
-  const colIdx = L => [...L.toUpperCase()].reduce((n,ch)=>n*26+(ch.charCodeAt(0)-64),0)-1;
-  const off = colIdx(colA);
-
+async function _saFetchTeamSheet(sheetName){
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(`${CFG.sheetName}!${CFG.range}`)}?valueRenderOption=FORMATTED_VALUE`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/`
+      + encodeURIComponent(`${sheetName}!${TEAM_SHEET_RANGE}`)
+      + `?valueRenderOption=FORMATTED_VALUE`,
     { headers:{ 'Authorization': `Bearer ${token}` } });
   if(!res.ok) throw new Error(await _saErrMsg(res));
-  const allVals = (await res.json()).values || [];
+  return (await res.json()).values || [];
+}
 
+/* 취합탭의 행 → 실제 팀 시트의 행번호.
+   PJT + 운영매체 + 시작일이 같은 행을 찾고, 여러 건이면 기간·담당자·견적으로 좁힌다. */
+async function _saResolveSheetRow(target){
+  const sheetName = teamSheetForRow(target);
+  if(!sheetName) throw new Error(
+    `"${target.pjt} · ${target.media}" 의 담당 팀을 알 수 없어 어느 팀 시트에 반영할지 정할 수 없습니다. `
+    + `시트에서 담당자(J열)를 팀 구성원 이메일로 채운 뒤 새로고침하고 다시 시도해주세요.`);
+
+  const vals = await _saFetchTeamSheet(sheetName);
   const norm = v => String(v==null?'':v).trim();
   const sameDate = (cell, d) => {
-    if(!d) return norm(cell) === '';
+    if(!d) return norm(cell)==='';
     const p = parseDate(cell);
     return !!p && ymdLocal(p) === ymdLocal(d);
   };
-  const cand = [];
-  for(let i = CFG.headerRow; i < allVals.length; i++){
-    const row = allVals[i] || [];
-    if(norm(row[C.pjt   - off]) !== norm(target.pjt))   continue;
-    if(norm(row[C.media - off]) !== norm(target.media)) continue;
-    if(!sameDate(row[C.sdate - off], target.sdate))     continue;
-    if(!sameDate(row[C.edate - off], target.edate))     continue;
+
+  let cand = [];
+  for(let i=1; i<vals.length; i++){           // 0 = 헤더
+    const row = vals[i] || [];
+    if(norm(row[2]) !== norm(target.pjt))   continue;   // C PJT
+    if(norm(row[3]) !== norm(target.media)) continue;   // D 운영매체
+    if(!sameDate(row[5], target.sdate))     continue;   // F 시작일
     cand.push(i);
   }
-
-  const baseRow = (String(CFG.range||'').match(/^[A-Za-z]+(\d+)/) ? parseInt(RegExp.$1,10) : 1);
-  let targetIdx;
-  if(cand.length === 1){
-    targetIdx = cand[0];
-  } else if(cand.length > 1 && cand.includes(target._rowIdx)){
-    targetIdx = target._rowIdx;
-  } else if(cand.length === 0){
-    throw new Error(`"${target.pjt} · ${target.media}" 항목을 시트에서 찾지 못했습니다. `
-      + `다른 사람이 이미 수정/삭제했을 수 있습니다. 새로고침(↻) 후 다시 시도해주세요.`);
-  } else {
-    throw new Error(`동일한 내용의 행이 ${cand.length}건 있어 어느 것을 처리할지 특정할 수 없습니다. `
-      + `시트에서 직접 처리해주세요.`);
+  if(cand.length > 1){
+    const n2 = cand.filter(i => {
+      const row = vals[i] || [];
+      return norm(row[7]) === norm(target.period||'')
+          && norm(row[9]) === norm(target.assignee||'');
+    });
+    if(n2.length) cand = n2;
   }
-  return { rowNo: baseRow + targetIdx, colA, colZ };
+  if(cand.length > 1){
+    const n3 = cand.filter(i => parseMoney((vals[i]||[])[10]) === (target.budget||0));
+    if(n3.length) cand = n3;
+  }
+
+  if(cand.length === 0) throw new Error(
+    `"${target.pjt} · ${target.media}" 항목을 '${sheetName}' 시트에서 찾지 못했습니다. `
+    + `다른 사람이 이미 수정/삭제했을 수 있습니다. 새로고침(↻) 후 다시 시도해주세요.`);
+  if(cand.length > 1) throw new Error(
+    `'${sheetName}' 시트에 동일한 내용의 행이 ${cand.length}건 있어 어느 것을 처리할지 특정할 수 없습니다. `
+    + `시트에서 직접 처리해주세요.`);
+
+  return { sheetName, rowNo: cand[0] + 1 };   // 시트 행번호(1-base)
+}
+
+/* 신규 입력 위치 = 내용이 있는 마지막 행의 바로 다음 행.
+   G(종료일)는 미리 깔린 수식이라 빈 행 판정에서 제외한다. */
+function _saFirstFreeRow(vals){
+  let last = 0;
+  for(let i=1; i<vals.length; i++){
+    const row = vals[i] || [];
+    for(let c=0; c<13; c++){
+      if(c === 6) continue;                   // G 종료일 수식
+      if(String(row[c]==null?'':row[c]).trim() !== ''){ last = i; break; }
+    }
+  }
+  return last + 2;
+}
+
+/* 팀 시트 G열 종료일 수식 (= 시트에 미리 들어있는 것과 동일) */
+function _saEdateFormula(n){
+  return '=IF($F'+n+'="","",$F'+n
+    + '+365*IFERROR(VALUE(REGEXEXTRACT($H'+n+',"(\\d+)\\s*년")),0)'
+    + '+30*IFERROR(VALUE(REGEXEXTRACT($H'+n+',"(\\d+)\\s*개월")),0)'
+    + '+7*IFERROR(VALUE(REGEXEXTRACT($H'+n+',"(\\d+)\\s*주")),0)'
+    + '+IFERROR(VALUE(REGEXEXTRACT($H'+n+',"(\\d+)\\s*일")),0)-1)';
 }
 
 /* 시트 탭의 숫자 ID(gid) — 행 삭제(deleteDimension)에 필요. 세션 내 캐시. */
-let _saSheetGid = null;
-async function _saResolveGid(){
-  if(_saSheetGid !== null) return _saSheetGid;
+let _saGidCache = {};
+async function _saResolveGid(sheetName){
+  const name = sheetName || CFG.sheetName;
+  if(_saGidCache[name] != null) return _saGidCache[name];
   const res = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}?fields=sheets.properties(sheetId,title)`,
     { headers:{ Authorization:`Bearer ${token}` } });
   if(!res.ok) throw new Error(await _saErrMsg(res));
   const j = await res.json();
-  const hit = (j.sheets||[]).find(x => x.properties && x.properties.title === CFG.sheetName);
-  if(!hit) throw new Error(`시트 탭 "${CFG.sheetName}" 을 찾지 못했습니다.`);
-  _saSheetGid = hit.properties.sheetId;
-  return _saSheetGid;
+  (j.sheets||[]).forEach(x => {
+    if(x.properties) _saGidCache[x.properties.title] = x.properties.sheetId;
+  });
+  if(_saGidCache[name] == null) throw new Error(`시트 탭 "${name}" 을 찾지 못했습니다.`);
+  return _saGidCache[name];
 }
 
 /* 일정 삭제 — 시트 행을 실제로 제거한다. 되돌릴 수 없다. */
@@ -10204,8 +10235,8 @@ async function deleteScheduleRow(){
 
   try{
     // 삭제 직전에 위치를 다시 확인 (행 번호는 그 사이 밀렸을 수 있음)
-    const { rowNo } = await _saResolveSheetRow(r);
-    const gid = await _saResolveGid();
+    const { sheetName, rowNo } = await _saResolveSheetRow(r);
+    const gid = await _saResolveGid(sheetName);
 
     const res = await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}:batchUpdate`,
@@ -10221,7 +10252,7 @@ async function deleteScheduleRow(){
 
     closeScheduleAddModal();
     if(typeof closeDetailPanel === 'function') closeDetailPanel();
-    showToast(`🗑 "${r.pjt} · ${r.media}" 일정을 삭제했습니다`, 'ok');
+    showToast(`🗑 "${r.pjt} · ${r.media}" 일정을 '${sheetName}' 시트에서 삭제했습니다`, 'ok');
     _saEditRow = null;
     // 행이 삭제되면 이후 모든 행 번호가 밀리므로 반드시 전체 재조회
     if(typeof manualRefresh === 'function') manualRefresh();
@@ -10280,6 +10311,7 @@ async function saveScheduleAdd(){
   const spent = document.getElementById('saSpent').value.trim();
   const period = document.getElementById('saPeriod').value.trim();
   const memo = document.getElementById('saMemo').value.trim();
+  const settle = document.getElementById('saSettle').value;   // M 정산상태 (v2)
 
   // 필수값 검증
   if(!pjt){ errEl.textContent='프로젝트를 선택하거나 신규 프로젝트명을 입력해주세요.'; errEl.style.display=''; return; }
@@ -10317,20 +10349,39 @@ async function saveScheduleAdd(){
     put('assignee', assignee);            // J 담당자
     put('budget',   budget ? Number(budget) : '');  // K 견적
     put('spent',    spent  ? Number(spent)  : '');  // L 집행
+    put('settle',   settle);                        // M 정산상태 (v2)
 
-    let url, method;
+    /* ── v2: 쓰기는 반드시 담당자의 팀 시트로 ──────────────
+       '매체_집행_일정_관리' 는 수식 취합 탭이라 쓰면 수식이 깨진다. */
+    let sheetName, rowNo;
     if(isEdit){
-      // ── 수정: 대상 행을 '내용'으로 다시 찾아서 덮어쓰기 (삭제와 공용 로직) ──
       const loc = await _saResolveSheetRow(_saEditRow);
-      const rowRange = `${CFG.sheetName}!${loc.colA}${loc.rowNo}:${loc.colZ}${loc.rowNo}`;
-      url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(rowRange)}?valueInputOption=USER_ENTERED`;
-      method = 'PUT';
+      sheetName = loc.sheetName; rowNo = loc.rowNo;
     } else {
-      // ── 신규: 맨 아래에 행 추가 ──
-      const range = `${CFG.sheetName}!${CFG.range}`;
-      url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
-      method = 'POST';
+      sheetName = teamSheetForAssignee(assignee);
+      if(!sheetName) throw new Error(
+        '담당자의 팀을 알 수 없어 어느 팀 시트에 등록할지 정할 수 없습니다. '
+        + '담당자를 팀 구성원 이메일로 선택해주세요.');
+      const vals = await _saFetchTeamSheet(sheetName);
+      rowNo = _saFirstFreeRow(vals);
     }
+
+    /* G 종료일: 시트 수식(시작일+기간-1)과 결과가 같으면 수식을 그대로 살리고,
+       사용자가 종료일을 따로 바꾼 경우에만 날짜 값을 직접 쓴다. */
+    const pDays = _saParsePeriodDays(period);
+    if(pDays > 0){
+      const [_y,_m,_d] = sdateStr.split('-').map(Number);
+      const calc = new Date(_y, _m-1, _d);
+      calc.setDate(calc.getDate() + pDays - 1);
+      if(ymdLocal(calc) === edateStr) put('edate', _saEdateFormula(rowNo));
+    }
+
+    // 팀 시트는 A~M 13열 (N pjt_id · O 팀 은 취합탭 전용 수식)
+    const teamRow = rowValues.slice(0, 13);
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/`
+      + encodeURIComponent(`${sheetName}!A${rowNo}:M${rowNo}`)
+      + `?valueInputOption=USER_ENTERED`;
+    const method = 'PUT';
 
     const res = await fetch(url, {
       method,
@@ -10338,7 +10389,7 @@ async function saveScheduleAdd(){
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ values: [rowValues] })
+      body: JSON.stringify({ values: [teamRow] })
     });
 
     if(!res.ok){
@@ -10353,7 +10404,7 @@ async function saveScheduleAdd(){
 
     closeScheduleAddModal();
     if(isEdit && typeof closeDetailPanel === 'function') closeDetailPanel();
-    showToast(`✅ "${pjt} · ${media}" 일정이 ${isEdit ? '수정' : '등록'}되었습니다`, 'ok');
+    showToast(`✅ "${pjt} · ${media}" 일정이 '${sheetName}' 시트 ${rowNo}행에 ${isEdit ? '수정' : '등록'}되었습니다`, 'ok');
     _saEditRow = null;
 
     // 전체 데이터 새로고침 (변경 내용 화면 반영)
@@ -10802,7 +10853,9 @@ function filterRowsByIntent(intent){
 
   // 상태 필터
   if(intent.statusFilter){
-    result = result.filter(r => (r.status || '').includes(intent.statusFilter));
+    // v2 시트는 '진행 중' 처럼 공백이 들어간다 → 공백 제거 후 비교
+    const _sf = String(intent.statusFilter).replace(/\s/g,'');
+    result = result.filter(r => String(r.status||'').replace(/\s/g,'').includes(_sf));
   }
 
   // 종료 예정 필터 (기간 내)
@@ -11239,484 +11292,6 @@ function downloadAiExcel(name, matchedRows){
   XLSX.writeFile(wb, filename);
   showToast('📥 엑셀 다운로드 완료', 'ok');
 }
-
-
-/* ══════════════════════════════════════════════════════
-   ✅ 팀별 ToDo 게시판
-   시트 'ToDo'  A:id  B:팀  C:내용  D:담당자  E:마감일
-                F:상태  G:작성자  H:생성일시  I:완료일시
-   상태값: 진행 / 완료 / 삭제됨  (삭제는 소프트 삭제)
-══════════════════════════════════════════════════════ */
-const TODO_SHEET = 'ToDo';   // 탐지 실패 시 기본값
-const TODO_COLS  = { id:0, team:1, text:2, assignee:3, due:4, status:5, author:6, createdAt:7, doneAt:8 };
-
-let todoData = [];
-let _todoSheetName = null;    // 실제 탭 이름 (자동 탐지 결과)
-let _todoSheetTitles = [];    // 탐지 실패 시 안내용
-let todoTeamFilter = '';      // '' = 내 팀 기본값이 설정됨
-let todoStatusTab = 'open';   // 'open' 진행 중 | 'done' 완료
-let todoSync = '';
-let todoEditingId = null;
-let _todoPollTimer = null;
-let _todoBusy = false;
-
-/* 탭 이름을 'ToDo' 로 정확히 안 지어도 찾아준다.
-   대소문자·공백·언더바 무시 → todo / To Do / TO_DO / 할일 모두 인식 */
-let _todoSheetMissing = false;   // 못 찾았음을 기억 (매 조회마다 메타데이터 요청 방지)
-async function _todoResolveSheet(){
-  if(_todoSheetName) return _todoSheetName;
-  if(_todoSheetMissing) return null;
-  try{
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}?fields=sheets.properties(title)`;
-    const res = await fetch(url, { headers:{ Authorization:`Bearer ${token}` } });
-    if(!res.ok) return null;
-    const j = await res.json();
-    _todoSheetTitles = (j.sheets || []).map(x => x.properties && x.properties.title).filter(Boolean);
-    const norm = t => String(t).toLowerCase().replace(/[\s_\-]/g,'');
-    _todoSheetName =
-         _todoSheetTitles.find(t => norm(t) === 'todo')
-      || _todoSheetTitles.find(t => norm(t) === '할일' || norm(t) === '할일목록')
-      || _todoSheetTitles.find(t => norm(t).includes('todo'))
-      || null;
-    if(!_todoSheetName) _todoSheetMissing = true;   // 새로고침 전까지 재조회 안 함
-    return _todoSheetName;
-  }catch(e){ return null; }
-}
-function _todoRange(suffix){
-  return `${_todoSheetName || TODO_SHEET}!${suffix}`;
-}
-
-// ── 내 팀 라벨 ──
-function todoMyTeamLabel(){
-  const t = (typeof getUserTeam === 'function') ? getUserTeam() : null;
-  return t ? t.label : '';
-}
-// ── 팀 라벨 목록 ──
-function todoAllTeamLabels(){
-  return (typeof TEAMS !== 'undefined') ? Object.values(TEAMS).map(t => t.label) : [];
-}
-/* 화면에 보여줄 팀 — 팀원은 자기 팀 보드만, 관리자는 전 팀 열람 */
-function todoVisibleTeams(){
-  if(typeof userEmail !== 'undefined' && userEmail === ADMIN_EMAIL) return todoAllTeamLabels();
-  const my = todoMyTeamLabel();
-  return my ? [my] : [];
-}
-// ── 해당 팀 항목을 수정할 수 있는가 ──
-function todoCanEdit(teamLabel){
-  if(typeof userEmail === 'undefined' || !userEmail) return false;
-  if(userEmail === ADMIN_EMAIL) return true;          // 관리자는 전체
-  return teamLabel === todoMyTeamLabel();             // 그 외엔 자기 팀만
-}
-// ── 팀 라벨 → 멤버 이메일 목록 ──
-function todoTeamMembers(label){
-  if(typeof TEAMS === 'undefined') return [];
-  const t = Object.values(TEAMS).find(x => x.label === label);
-  return t && t.members ? t.members.slice() : [];
-}
-
-// ── 파싱 ──
-function parseTodoSheet(values){
-  todoData = [];
-  if(!values || values.length < 2) return;
-  const C = TODO_COLS;
-  for(let i = 1; i < values.length; i++){
-    const r = values[i];
-    if(!r || !r[C.id]) continue;
-    const status = String(r[C.status] || '진행').trim();
-    if(status === '삭제됨') continue;                 // 소프트 삭제 → 화면에서 숨김
-    todoData.push({
-      id:        String(r[C.id]).trim(),
-      team:      String(r[C.team] || '').trim(),
-      text:      String(r[C.text] || '').trim(),
-      assignee:  String(r[C.assignee] || '').trim(),
-      due:       String(r[C.due] || '').trim(),
-      status,
-      author:    String(r[C.author] || '').trim(),
-      createdAt: String(r[C.createdAt] || '').trim(),
-      doneAt:    String(r[C.doneAt] || '').trim(),
-      _rowIdx:   i,
-    });
-  }
-}
-
-// ── 조회 (시트가 없어도 전체 로딩이 깨지지 않도록 단독 호출) ──
-async function fetchTodoSafe(silent){
-  if(!token || !CFG.sheetId) return;
-  try{
-    const name = await _todoResolveSheet();
-    if(!name){ todoData = []; todoSync = '__nosheet__'; if(!silent) renderTodo(); return; }
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(_todoRange('A:I'))}?valueRenderOption=FORMATTED_VALUE`;
-    const res = await fetch(url, { headers:{ Authorization:`Bearer ${token}` } });
-    if(!res.ok){ todoData = []; _todoSheetName = null; _todoSheetMissing = true; todoSync = '__nosheet__'; if(!silent) renderTodo(); return; }
-    const data = await res.json();
-    parseTodoSheet(data.values || []);
-    const n = new Date();
-    todoSync = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')} 갱신`;
-    updateTodoBadge();
-    if(!silent) renderTodo();
-  }catch(e){
-    console.warn('[BRIN-todo]', e);
-  }
-}
-function refreshTodo(){ _todoSheetMissing=false; _todoSheetName=null; fetchTodoSafe(); }
-
-// ── 필터바 버튼 뱃지: 내 팀 · 미완료 · 마감 3일 이내 ──
-function updateTodoBadge(){
-  const btn = document.getElementById('todoOpenBtn');
-  if(!btn) return;
-  const my = todoMyTeamLabel();
-  const urgent = todoData.filter(t =>
-    t.status !== '완료' && (!my || t.team === my) && t.due && todoDday(t.due) <= 3).length;
-  btn.classList.toggle('has-due', urgent > 0);
-  const b = btn.querySelector('.td-badge');
-  if(b) b.textContent = urgent;
-}
-
-// ── 마감일 → D-day (음수 = 지남) ──
-function todoDday(dueStr){
-  const d = parseDate(dueStr);
-  if(!d) return 9999;
-  return dayDiff(TODAY, d);
-}
-function todoDdayHtml(dueStr){
-  const d = parseDate(dueStr);
-  if(!d) return '';
-  const n = dayDiff(TODAY, d);
-  let cls = 'ok', txt = `D-${n}`;
-  if(n < 0){ cls = 'over'; txt = `${-n}일 지남`; }
-  else if(n === 0){ cls = 'over'; txt = 'D-DAY'; }
-  else if(n <= 3){ cls = 'soon'; }
-  const pulse = (n >= 0 && n <= 1) ? ' pulse' : '';
-  return `<span class="td-dday ${cls}${pulse}" title="${escHtml(ymdLocal(d))}">${txt}</span>`;
-}
-
-// ── 패널 열기/닫기 ──
-function openTodoPanel(){
-  if(!token){ showToast('로그인 후 이용할 수 있습니다.','warn'); return; }
-  const vis = todoVisibleTeams();
-  if(!todoTeamFilter || !vis.includes(todoTeamFilter)) todoTeamFilter = vis[0] || '';
-  todoStatusTab = 'open';
-  document.getElementById('todoPanel').classList.add('open');
-  document.getElementById('todoOverlay').classList.add('open');
-  renderTodo();
-  fetchTodoSafe();
-  clearInterval(_todoPollTimer);
-  // 열려 있는 동안만 90초 폴링. 패널이 닫혔거나 탭이 백그라운드면 스스로 멈춘다.
-  _todoPollTimer = setInterval(() => {
-    const p = document.getElementById('todoPanel');
-    if(!p || !p.classList.contains('open') || !token){ clearInterval(_todoPollTimer); _todoPollTimer = null; return; }
-    if(document.visibilityState !== 'visible') return;
-    fetchTodoSafe(true);
-  }, 90000);
-  haptic(8);
-}
-function closeTodoPanel(){
-  document.getElementById('todoPanel').classList.remove('open');
-  document.getElementById('todoOverlay').classList.remove('open');
-  clearInterval(_todoPollTimer);
-  todoEditingId = null;
-}
-function todoSetTeam(label){ todoTeamFilter = label; todoStatusTab = 'open'; todoEditingId = null; renderTodo(); haptic(6); }
-
-// ── 렌더 ──
-function renderTodo(){
-  const tabs = document.getElementById('todoTabs');
-  const body = document.getElementById('todoBody');
-  if(!tabs || !body) return;
-
-  const syncEl = document.getElementById('todoSync');
-  if(syncEl) syncEl.textContent = (todoSync && todoSync !== '__nosheet__') ? todoSync : '';
-
-  const my = todoMyTeamLabel();
-  const visible = todoVisibleTeams();
-
-  // 볼 수 있는 팀으로 강제 보정
-  if(!visible.includes(todoTeamFilter)) todoTeamFilter = visible[0] || '';
-
-  // ── 1행: 팀 (관리자만 탭으로 전환 가능, 팀원은 자기 팀 고정) ──
-  if(visible.length > 1){
-    tabs.innerHTML = visible.map(label => {
-      const cnt = todoData.filter(t => t.team === label && t.status !== '완료').length;
-      return `<button class="td-tab${label === todoTeamFilter ? ' on' : ''}" onclick="todoSetTeam('${escHtml(label).replace(/'/g,"\\'")}')">`
-        + `${escHtml(label)}${label === my ? ' ·내' : ''}<span class="td-tab-cnt">${cnt}</span></button>`;
-    }).join('');
-  } else if(visible.length === 1){
-    tabs.innerHTML = `<span class="td-teamname">${escHtml(visible[0])} 보드</span>`;
-  } else {
-    tabs.innerHTML = '';
-  }
-
-  if(todoSync === '__nosheet__'){
-    body.innerHTML = `<div class="td-empty"><b>ToDo</b> 시트를 찾지 못했습니다.<br><br>
-      탭 이름을 <code style="color:var(--pri)">ToDo</code> 로 만들고 1행에 아래 머리글을 넣어주세요.<br>
-      <code style="font-size:10.5px;color:var(--pri)">id · 팀 · 내용 · 담당자 · 마감일 · 상태 · 작성자 · 생성일시 · 완료일시</code>
-      ${_todoSheetTitles.length ? `<br><br><span style="font-size:10.5px">현재 탭: ${escHtml(_todoSheetTitles.join(' · '))}</span>` : ''}
-      <br><br><button class="btn btn-g" style="font-size:11px" onclick="refreshTodo()">↻ 다시 확인</button></div>`;
-    return;
-  }
-  if(!todoTeamFilter){
-    body.innerHTML = `<div class="td-empty">소속 팀이 없어 표시할 보드가 없습니다.<br>
-      <span style="font-size:10.5px">관리자에게 팀 등록을 요청해주세요.</span></div>`;
-    return;
-  }
-
-  const canEdit = todoCanEdit(todoTeamFilter);
-  const list = todoData.filter(t => t.team === todoTeamFilter);
-
-  /* 팀 라벨은 시트 B열에 문자열로 저장된다.
-     팀명을 바꾸면 기존 행이 어느 보드에도 안 잡히거나 엉뚱한 보드로 가므로,
-     알려진 라벨에 없는 값이 있으면 관리자에게 알려 시트를 고치게 한다. */
-  const knownLabels = todoAllTeamLabels();
-  const orphans = todoData.filter(t => !knownLabels.includes(t.team));
-  const orphanNote = (orphans.length && userEmail === ADMIN_EMAIL)
-    ? `<div class="td-orphan">⚠ 소속 팀을 알 수 없는 항목 ${orphans.length}건
-        (<b>${escHtml([...new Set(orphans.map(t=>t.team||'(빈값)'))].join(', '))}</b>)<br>
-        <span>팀명을 변경하셨다면 시트 <b>ToDo</b> 의 <b>팀</b> 열 값을 현재 팀명으로 바꿔주세요.</span></div>`
-    : '';
-  const open = list.filter(t => t.status !== '완료')
-    .sort((a,b) => todoDday(a.due) - todoDday(b.due));
-  const done = list.filter(t => t.status === '완료')
-    .sort((a,b) => String(b.doneAt).localeCompare(String(a.doneAt)));
-
-  let html = '';
-
-  html += orphanNote;
-
-  // ── 2행: 진행 중 / 완료 탭 ──
-  html += `<div class="td-subtabs">
-    <button class="td-subtab${todoStatusTab === 'open' ? ' on' : ''}" onclick="todoSetStatusTab('open')">
-      진행 중<span class="td-subtab-cnt">${open.length}</span></button>
-    <button class="td-subtab${todoStatusTab === 'done' ? ' on' : ''}" onclick="todoSetStatusTab('done')">
-      완료<span class="td-subtab-cnt">${done.length}</span></button>
-  </div>`;
-
-  if(todoStatusTab === 'open'){
-    if(canEdit){
-      const members = todoTeamMembers(todoTeamFilter);
-      html += `<div class="td-addbox">
-        <input id="tdNewText" placeholder="할 일을 입력하고 Enter" onkeydown="if(event.key==='Enter')todoAdd()">
-        <div class="td-addrow">
-          <select id="tdNewAssignee">
-            <option value="">담당자 없음</option>
-            ${members.map(m => `<option value="${escHtml(m)}"${m===userEmail?' selected':''}>${escHtml(m)}</option>`).join('')}
-          </select>
-          <input id="tdNewDue" type="date" title="마감일 (선택)">
-        </div>
-        <button class="btn btn-p" style="font-size:12px;padding:7px" onclick="todoAdd()">+ 추가</button>
-      </div>`;
-    } else {
-      html += `<div class="td-readonly">🔒 ${escHtml(todoTeamFilter)} 보드는 읽기 전용입니다 (내 팀: ${escHtml(my || '없음')})</div>`;
-    }
-    html += open.length
-      ? open.map(t => todoItemHtml(t, canEdit)).join('')
-      : `<div class="td-empty">진행 중인 할 일이 없습니다 👏</div>`;
-  } else {
-    html += done.length
-      ? done.slice(0, 100).map(t => todoItemHtml(t, canEdit)).join('')
-        + (done.length > 100 ? `<div class="td-empty" style="padding:12px">최근 100건만 표시합니다</div>` : '')
-      : `<div class="td-empty">완료된 항목이 없습니다</div>`;
-  }
-
-  body.innerHTML = html;
-  updateTodoBadge();
-}
-function todoSetStatusTab(tab){
-  todoStatusTab = tab;
-  todoEditingId = null;
-  renderTodo();
-  const b = document.getElementById('todoBody');
-  if(b) b.scrollTop = 0;
-  haptic(6);
-}
-
-function todoItemHtml(t, canEdit){
-  const isDone = t.status === '완료';
-  const eid = escHtml(t.id).replace(/'/g,"\\'");
-
-  if(todoEditingId === t.id){
-    const members = todoTeamMembers(t.team);
-    const sel = members.includes(t.assignee) ? members : (t.assignee ? [t.assignee, ...members] : members);
-    return `<div class="td-item"><div class="td-editrow">
-      <input id="tdEdText" value="${escHtml(t.text)}" onkeydown="if(event.key==='Enter')todoSaveEdit('${eid}')">
-      <div class="td-addrow">
-        <select id="tdEdAssignee">
-          <option value="">담당자 없음</option>
-          ${sel.map(m => `<option value="${escHtml(m)}"${m===t.assignee?' selected':''}>${escHtml(m)}</option>`).join('')}
-        </select>
-        <input id="tdEdDue" type="date" value="${escHtml(ymdLocal(parseDate(t.due)))}">
-      </div>
-      <div class="td-editbtns">
-        <button class="btn btn-g" style="font-size:11px;padding:5px 12px" onclick="todoCancelEdit()">취소</button>
-        <button class="btn btn-p" style="font-size:11px;padding:5px 12px" onclick="todoSaveEdit('${eid}')">저장</button>
-      </div>
-    </div></div>`;
-  }
-
-  const meta = [];
-  if(!isDone && t.due) meta.push(todoDdayHtml(t.due));
-  if(t.assignee) meta.push(`<span class="td-who">${escHtml(t.assignee)}</span>`);
-  if(isDone && t.doneAt) meta.push(`<span class="td-done-at">${escHtml(String(t.doneAt).slice(5,16))} 완료</span>`);
-
-  return `<div class="td-item${isDone ? ' done' : ''}">
-    <input type="checkbox" class="td-chk" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}
-      onchange="todoToggle('${eid}', this.checked)" title="${isDone ? '완료 해제' : '완료 처리'}">
-    <div class="td-main">
-      <div class="td-text">${escHtml(t.text)}</div>
-      ${meta.length ? `<div class="td-meta">${meta.join('')}</div>` : ''}
-    </div>
-    ${canEdit ? `<div class="td-acts">
-      <button onclick="todoStartEdit('${eid}')" title="수정">✏</button>
-      <button class="td-del" onclick="todoDelete('${eid}')" title="삭제">🗑</button>
-    </div>` : ''}
-  </div>`;
-}
-
-// ── 시트 쓰기 공통 ────────────────────────────────
-// 항상 id 로 현재 행을 다시 찾아서 쓴다 (다른 사람이 행을 추가/삭제해도 안전)
-async function _todoFindRowNo(id){
-  await _todoResolveSheet();
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(_todoRange('A:A'))}`;
-  const res = await fetch(url, { headers:{ Authorization:`Bearer ${token}` } });
-  if(!res.ok) throw new Error('ToDo 시트를 읽을 수 없습니다.');
-  const v = (await res.json()).values || [];
-  for(let i = 0; i < v.length; i++){
-    if(String((v[i] && v[i][0]) || '').trim() === id) return i + 1;   // 시트 행번호(1-base)
-  }
-  throw new Error('항목을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.');
-}
-function _todoRowValues(t){
-  const C = TODO_COLS;
-  const a = new Array(9).fill('');
-  a[C.id]=t.id; a[C.team]=t.team; a[C.text]=t.text; a[C.assignee]=t.assignee;
-  a[C.due]=t.due; a[C.status]=t.status; a[C.author]=t.author;
-  a[C.createdAt]=t.createdAt; a[C.doneAt]=t.doneAt;
-  return a;
-}
-async function _todoWrite(t){
-  const rowNo = await _todoFindRowNo(t.id);
-  const range = _todoRange(`A${rowNo}:I${rowNo}`);
-  const url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`;
-  const res = await fetch(url, {
-    method:'PUT',
-    headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
-    body: JSON.stringify({ values:[_todoRowValues(t)] })
-  });
-  if(!res.ok) throw new Error(await _todoErrMsg(res));
-}
-async function _todoErrMsg(res){
-  const b = await res.json().catch(()=>({}));
-  const m = (b.error && b.error.message) || `HTTP ${res.status}`;
-  if(res.status === 403 && /scope/i.test(m)) return '시트 쓰기 권한이 없습니다. 로그아웃 후 다시 로그인해 "허용"을 눌러주세요.';
-  return m;
-}
-function _todoNow(){
-  const n = _kstShiftedNow();
-  return `${n.getUTCFullYear()}-${String(n.getUTCMonth()+1).padStart(2,'0')}-${String(n.getUTCDate()).padStart(2,'0')}`
-       + ` ${String(n.getUTCHours()).padStart(2,'0')}:${String(n.getUTCMinutes()).padStart(2,'0')}`;
-}
-
-// ── 추가 ──
-async function todoAdd(){
-  if(_todoBusy) return;
-  const text = (document.getElementById('tdNewText').value || '').trim();
-  if(!text){ document.getElementById('tdNewText').focus(); return; }
-  if(!todoCanEdit(todoTeamFilter)){ showToast('이 팀 보드에는 추가할 수 없습니다.','warn'); return; }
-  _todoBusy = true;
-  try{
-    const t = {
-      id: 'td_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
-      team: todoTeamFilter, text,
-      assignee: document.getElementById('tdNewAssignee').value || '',
-      due: document.getElementById('tdNewDue').value || '',
-      status: '진행', author: userEmail || '', createdAt: _todoNow(), doneAt: '',
-    };
-    await _todoResolveSheet();
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${CFG.sheetId}/values/${encodeURIComponent(_todoRange('A:I'))}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
-    const res = await fetch(url, {
-      method:'POST',
-      headers:{ Authorization:`Bearer ${token}`, 'Content-Type':'application/json' },
-      body: JSON.stringify({ values:[_todoRowValues(t)] })
-    });
-    if(!res.ok) throw new Error(await _todoErrMsg(res));
-    document.getElementById('tdNewText').value = '';
-    document.getElementById('tdNewDue').value = '';
-    showToast('할 일이 추가되었습니다','ok');
-    await fetchTodoSafe();
-  }catch(e){
-    showToast('추가 실패: ' + (e.message || e), 'err');
-  }finally{ _todoBusy = false; }
-}
-
-// ── 완료 체크 / 해제 ──
-async function todoToggle(id, checked){
-  if(_todoBusy) return;
-  const t = todoData.find(x => x.id === id);
-  if(!t) return;
-  if(!todoCanEdit(t.team)){ showToast('수정 권한이 없습니다.','warn'); renderTodo(); return; }
-  _todoBusy = true;
-  const next = { ...t, status: checked ? '완료' : '진행', doneAt: checked ? _todoNow() : '' };
-  try{
-    await _todoWrite(next);
-    Object.assign(t, next);
-    renderTodo();
-    showToast(checked ? '완료 탭으로 이동했습니다' : '진행 중 탭으로 되돌렸습니다', 'ok');
-    fetchTodoSafe(true);
-  }catch(e){
-    showToast('변경 실패: ' + (e.message || e), 'err');
-    renderTodo();
-  }finally{ _todoBusy = false; }
-}
-
-// ── 수정 ──
-function todoStartEdit(id){
-  const t = todoData.find(x => x.id === id);
-  if(!t || !todoCanEdit(t.team)) return;
-  todoEditingId = id;
-  renderTodo();
-  const el = document.getElementById('tdEdText');
-  if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-}
-function todoCancelEdit(){ todoEditingId = null; renderTodo(); }
-async function todoSaveEdit(id){
-  if(_todoBusy) return;
-  const t = todoData.find(x => x.id === id);
-  if(!t) return;
-  const text = (document.getElementById('tdEdText').value || '').trim();
-  if(!text){ document.getElementById('tdEdText').focus(); return; }
-  _todoBusy = true;
-  const next = { ...t, text,
-    assignee: document.getElementById('tdEdAssignee').value || '',
-    due: document.getElementById('tdEdDue').value || '' };
-  try{
-    await _todoWrite(next);
-    Object.assign(t, next);
-    todoEditingId = null;
-    renderTodo();
-    showToast('수정되었습니다','ok');
-    fetchTodoSafe(true);
-  }catch(e){
-    showToast('수정 실패: ' + (e.message || e), 'err');
-  }finally{ _todoBusy = false; }
-}
-
-// ── 삭제 (소프트 삭제) ──
-async function todoDelete(id){
-  if(_todoBusy) return;
-  const t = todoData.find(x => x.id === id);
-  if(!t || !todoCanEdit(t.team)) return;
-  if(!confirm(`"${t.text}"\n\n이 항목을 삭제할까요?\n(시트에는 '삭제됨'으로 남아 복구할 수 있습니다)`)) return;
-  _todoBusy = true;
-  try{
-    await _todoWrite({ ...t, status:'삭제됨' });
-    todoData = todoData.filter(x => x.id !== id);
-    todoEditingId = null;
-    renderTodo();
-    showToast('삭제되었습니다','ok');
-  }catch(e){
-    showToast('삭제 실패: ' + (e.message || e), 'err');
-  }finally{ _todoBusy = false; }
-}
-
 
 
 /* ══ 기타 도구 · GIF 제작기 ══════════════════════════════════
@@ -13804,11 +13379,22 @@ function renderTargeting(){
       </div>
       <div>
         <label class="sa-label">담당자</label>
-        <select id="saAssignee" class="sa-input" onchange="_saToggleAssigneeCustom()">
+        <select id="saAssignee" class="sa-input" onchange="_saToggleAssigneeCustom();_saUpdateSheetHint()">
           <option value="">선택...</option>
           <option value="__custom__">+ 직접 입력</option>
         </select>
-        <input id="saAssigneeCustom" class="sa-input" style="display:none;margin-top:6px" placeholder="담당자 입력">
+        <input id="saAssigneeCustom" class="sa-input" style="display:none;margin-top:6px" placeholder="담당자 입력" oninput="_saUpdateSheetHint()">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+      <div>
+        <label class="sa-label">정산상태 <span style="color:var(--tx3);font-weight:400">(M열)</span></label>
+        <select id="saSettle" class="sa-input"></select>
+      </div>
+      <div>
+        <label class="sa-label">저장 위치</label>
+        <div id="saSheetHint" class="sa-input" style="display:flex;align-items:center;color:var(--tx2);font-size:12px">—</div>
       </div>
     </div>
 
