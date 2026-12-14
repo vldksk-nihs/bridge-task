@@ -2386,6 +2386,7 @@ body.light .ls-ledger-l input{color-scheme:light;}
     <button class="tab hide" id="mediaInfoTab" onclick="switchView('media')"><span class="tab-ic">📡</span><span class="tab-text">📡 매체안내</span></button>
   </nav>
   <div class="hdr-r">
+    <a class="btn btn-g" id="homeLink" href="https://home.brin.co.kr/" style="font-size:11px;padding:5px 11px;text-decoration:none" title="브릿지인사이트 통합 메인으로">🏠 메인</a>
     <div class="user-info hide" id="userInfo"><span id="userEmail"></span><span class="ub" id="userBadge"></span></div>
     <div class="sync hide" id="syncWrap"><span class="dot"></span><span id="syncTime"></span></div>
     <button class="btn-ic hide" id="refBtn" onclick="manualRefresh()" title="전체 데이터 새로고침 (Ctrl+R)">↻</button>
@@ -4442,7 +4443,7 @@ async function srvInit(){
     location.href=srvLoginUrl(r.data.login);
   }else srvShow('login');
 }
-function srvLoginUrl(base){return (base||'https://naesu.brin.co.kr/')+'?next='+encodeURIComponent(location.href);}
+function srvLoginUrl(base){return (base||'https://home.brin.co.kr/')+'?next='+encodeURIComponent(location.href);}
 function srvEnter(){
   token='server';                                   // 기존 코드의 '로그인됨' 판정용 표시값
   userEmail=String(srvUser.email||'').toLowerCase(); // 기존 팀·권한 판정은 이메일 기준 그대로
@@ -4502,8 +4503,8 @@ function srvOpenAccount(){
     m.innerHTML=`<div class="srv-mcard">
       <div class="srv-mh"><b>👤 ${escHtml(srvUser.name)}</b><span>${escHtml(srvUser.username)}${srvUser.team?' · '+escHtml(srvUser.team):''}</span>
         <button class="srv-x" onclick="document.getElementById('srvAcctModal').classList.remove('show')">✕</button></div>
-      <div class="srv-note" style="margin-bottom:10px">브릿지인사이트 통합 로그인 계정입니다. 비밀번호·계정은 내수 사이트에서 관리합니다.</div>
-      <a class="btn btn-p" style="display:block;text-align:center;padding:10px;border-radius:8px;text-decoration:none;margin-bottom:8px" href="${N}#/account" target="_blank" rel="noopener">비밀번호 변경</a>
+      <div class="srv-note" style="margin-bottom:10px">브릿지인사이트 통합 로그인 계정입니다. 비밀번호는 통합 메인에서, 계정 추가·권한은 내수 사이트에서 관리합니다.</div>
+      <a class="btn btn-p" style="display:block;text-align:center;padding:10px;border-radius:8px;text-decoration:none;margin-bottom:8px" href="https://home.brin.co.kr/" target="_blank" rel="noopener">비밀번호 변경 (통합 메인)</a>
       ${isAdm?`<a class="btn" style="display:block;text-align:center;padding:10px;border-radius:8px;text-decoration:none;margin-bottom:8px" href="${N}#/users" target="_blank" rel="noopener">계정 관리 (사용자 추가·임시 비밀번호·사용 사이트)</a>
       <div class="srv-tabs"><button class="on" id="acTabAudit">Task 변경 기록</button></div><div id="acPaneAudit"></div>`:''}
       <button onclick="srvLogout()" style="margin-top:8px;background:none;border:1px solid var(--bd2);color:var(--tx2);border-radius:8px;padding:9px;font-size:12px;width:100%;cursor:pointer">로그아웃</button>

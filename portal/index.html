@@ -21,6 +21,7 @@ header{position:relative;z-index:1;display:flex;flex-direction:column;align-item
 .brand{font-weight:700;font-size:14px;letter-spacing:.32em;color:var(--brown)}
 h1{margin:0;font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400;font-size:58px;line-height:1.15}
 .lead{margin:0;font-size:16px;color:#5A3431}
+.hero picture{display:block;width:100%;max-width:1440px}
 .hero img{display:block;width:100%;max-width:1440px;height:500px;object-fit:cover;object-position:50% 56%}
 .wave{position:absolute;left:0;bottom:-2px;width:100%;height:120px}
 main{position:relative;width:100%;max-width:1120px;margin:-110px auto 0;padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:32px}
@@ -65,7 +66,7 @@ footer{padding:56px 0 24px;text-align:center;font-size:12px;letter-spacing:.14em
   </header>
   <picture>
     <source media="(max-width:1000px)" srcset="img/hero-1200.webp">
-    <img src="img/hero.webp" alt="언덕 위를 걸어가는 오리, 아이, 고양이 일러스트" width="1925" height="1080">
+    <img src="img/hero.webp" alt="언덕 위를 걸어가는 오리, 아이, 고양이 일러스트" width="1917" height="1072">
   </picture>
   <svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C120 30 220 40 320 64 420 88 520 40 640 46 760 52 820 92 960 80 1100 68 1180 30 1300 40 1380 46 1420 60 1440 66V120H0z" fill="#FFF7EC"/></svg>
 </section>
@@ -173,12 +174,12 @@ footer{padding:56px 0 24px;text-align:center;font-size:12px;letter-spacing:.14em
     $('pwForm').style.display = 'flex';
     $('pwTitle').textContent = forced ? '처음 로그인 · 비밀번호 변경' : '비밀번호 변경';
     $('pcancel').style.display = forced ? 'none' : '';
-    $('pcur').focus();
+    $('pcur').focus({ preventScroll: true });
   }
 
   document.getElementById('cards').addEventListener('click', (e) => {
     const c = e.target.closest('.card'); if (!c) return;
-    if (!me || me.mustChangePw) { e.preventDefault(); (me ? $('pcur') : $('lid')).focus(); if (!me) msg($('lmsg'), '먼저 로그인해 주세요'); return; }
+    if (!me || me.mustChangePw) { e.preventDefault(); (me ? $('pcur') : $('lid')).focus({ preventScroll: true }); if (!me) msg($('lmsg'), '먼저 로그인해 주세요'); return; }
     if (c.classList.contains('off')) { e.preventDefault(); msg($('cmsg'), c.title); }
   });
 
@@ -209,7 +210,7 @@ footer{padding:56px 0 24px;text-align:center;font-size:12px;letter-spacing:.14em
   });
   $('pcancel').addEventListener('click', () => { $('pwForm').style.display = 'none'; msg($('pmsg'), ''); });
   $('btnPw').addEventListener('click', () => showPw(false));
-  $('btnOut').addEventListener('click', async () => { await api('logout', {}); me = null; $('pwForm').style.display = 'none'; render(); $('lid').focus(); });
+  $('btnOut').addEventListener('click', async () => { await api('logout', {}); me = null; $('pwForm').style.display = 'none'; render(); $('lid').focus({ preventScroll: true }); });
 
   (async () => {
     const r = await api('me');
@@ -218,7 +219,7 @@ footer{padding:56px 0 24px;text-align:center;font-size:12px;letter-spacing:.14em
       if (!me.mustChangePw && safeNext()) { location.replace(safeNext()); return; }
     }
     render();
-    if (!me) { if (safeNext()) msg($('lmsg'), '로그인하면 보던 페이지로 돌아갑니다', true); $('lid').focus(); }
+    if (!me) { if (safeNext()) msg($('lmsg'), '로그인하면 보던 페이지로 돌아갑니다', true); $('lid').focus({ preventScroll: true }); }
   })();
 })();
 </script>

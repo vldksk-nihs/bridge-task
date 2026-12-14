@@ -9,7 +9,7 @@
  *  4) 시트 쓰기 기록(audit) — 누가 무엇을 고쳤는지
  *
  * 통합 로그인(2026-12-14): AUTH_DB(내수 D1 brin-naesu) 바인딩이 있으면 내수 계정 세션(brin_sso 쿠키)으로 인증.
- *   로그인·비밀번호·계정 관리는 내수(naesu.brin.co.kr)에서 한다. AUTH_DB가 없으면 예전 자체 로그인으로 동작.
+ *   로그인은 통합 메인(home.brin.co.kr), 계정 관리는 내수(naesu.brin.co.kr)에서 한다. AUTH_DB가 없으면 예전 자체 로그인으로 동작.
  *
  * 필요한 설정 (Cloudflare Pages 프로젝트 brin-task)
  *  - D1 바인딩: DB (Task 전용: 변경 기록), AUTH_DB (brin-naesu: 통합 로그인)
@@ -334,7 +334,7 @@ async function handleAdmin(request, env, user, parts) {
 }
 
 // ── 통합 로그인(SSO): 내수 D1의 세션·계정 ──────────────────
-const SSO_COOKIE = 'brin_sso', SSO_DOMAIN = 'brin.co.kr', SSO_LOGIN = 'https://naesu.brin.co.kr/';
+const SSO_COOKIE = 'brin_sso', SSO_DOMAIN = 'brin.co.kr', SSO_LOGIN = 'https://home.brin.co.kr/';
 const SSO_TTL = 7 * 24 * 3600, SSO_RENEW_BELOW = 3 * 24 * 3600;
 function ssoCookie(sid, maxAge, host) {
   const dom = host === SSO_DOMAIN || host.endsWith('.' + SSO_DOMAIN) ? `; Domain=${SSO_DOMAIN}` : '';
