@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>브릿지인사이트 · 업무 포털</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--ink:#3B2422;--ink2:#6B4A46;--brown:#7A3B36;--cream:#FFF7EC;--sky:#FABBB4;--btn:#2F6FB5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--brown);text-decoration:none}a:hover{color:var(--ink)}
+.hero{position:relative;background:var(--sky);display:flex;flex-direction:column;align-items:center}
+.topnav{position:absolute;top:16px;right:24px;z-index:3;display:none;gap:14px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:14px}
+.topnav .who{display:flex;align-items:center;gap:8px}
+.topnav .av{width:30px;height:30px;border-radius:50%;background:var(--cream);border:2px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.topnav button,.topnav a.pill{font:inherit;background:var(--cream);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;color:var(--ink);cursor:pointer}
+header{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:52px 24px 8px;text-align:center}
+.mark{display:flex;flex-direction:column;gap:6px}.mark i{display:block;width:52px;height:7px;border-radius:4px;background:#fff}
+.brand{font-weight:700;font-size:14px;letter-spacing:.32em;color:var(--brown)}
+h1{margin:0;font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400;font-size:58px;line-height:1.15}
+.lead{margin:0;font-size:16px;color:#5A3431}
+.hero img{display:block;width:100%;max-width:1440px;height:500px;object-fit:cover;object-position:50% 56%}
+.wave{position:absolute;left:0;bottom:-2px;width:100%;height:120px}
+main{position:relative;width:100%;max-width:1120px;margin:-110px auto 0;padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:32px}
+.cards{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--cream);border:3px solid var(--ink);border-radius:28px;padding:22px 18px 24px;color:var(--ink);box-shadow:0 6px 0 var(--ink);transition:transform .15s ease,box-shadow .15s ease}
+a.card:hover{transform:translateY(-4px);box-shadow:0 10px 0 var(--ink);color:var(--ink)}
+.card .pic{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.card .nm{font-family:Jua,'Noto Sans KR',sans-serif;font-size:21px;white-space:nowrap}
+.card .ds{font-size:13.5px;color:var(--ink2);text-align:center;line-height:1.6}
+.card .chip{position:absolute;top:12px;right:12px;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 10px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+.card.go .chip{background:var(--btn);color:#fff}
+.card.off{opacity:.55;box-shadow:0 6px 0 #9C8B88;border-color:#9C8B88;cursor:not-allowed}
+.panel{width:100%;max-width:720px;background:var(--cream);border:3px solid var(--ink);border-radius:28px;padding:22px 28px;display:none;flex-direction:column;gap:12px;box-shadow:0 6px 0 var(--ink)}
+.panel h2{margin:0;font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400;font-size:22px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+label{flex:1 1 200px;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#5A3431}
+input{height:48px;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:0 16px;font-size:15px;font-family:inherit;color:var(--ink)}
+input:focus{outline:3px solid var(--btn);outline-offset:1px}
+.btn{flex:0 0 140px;height:52px;border:3px solid var(--ink);border-radius:14px;background:var(--btn);color:#fff;font-family:Jua,'Noto Sans KR',sans-serif;font-size:20px;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.hint{font-size:12.5px;color:var(--ink2);text-align:center}
+.msg{display:none;font-size:13.5px;font-weight:700;color:#B3261E;text-align:center}
+.msg.ok{color:#2F7A34}
+footer{padding:56px 0 24px;text-align:center;font-size:12px;letter-spacing:.14em;color:#8A6460;font-weight:700}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero img{height:380px}main{margin-top:-80px}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}h1{font-size:42px}.hero img{height:260px}.topnav{position:static;padding:12px 16px 0;justify-content:center}.btn{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <nav class="topnav" id="topnav" aria-label="계정">
+    <span class="who"><span class="av" id="av"></span><b id="uname"></b><span id="urole" style="color:#5A3431"></span></span>
+    <button type="button" id="btnPw">비밀번호 변경</button>
+    <a class="pill" id="lnkUsers" href="https://naesu.brin.co.kr/#/users" style="display:none">사용자 관리</a>
+    <button type="button" id="btnOut">로그아웃</button>
+  </nav>
+  <header>
+    <div class="mark" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="brand">BRIDGE INSIGHT</div>
+    <h1>브릿지인사이트</h1>
+    <p class="lead" id="lead">오늘 할 일로 가는 다리 · 한 번 로그인하면 모든 페이지로 건너갈 수 있어요</p>
+  </header>
+  <picture>
+    <source media="(max-width:1000px)" srcset="img/hero-1200.webp">
+    <img src="img/hero.webp" alt="언덕 위를 걸어가는 오리, 아이, 고양이 일러스트" width="1925" height="1080">
+  </picture>
+  <svg class="wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70C120 30 220 40 320 64 420 88 520 40 640 46 760 52 820 92 960 80 1100 68 1180 30 1300 40 1380 46 1420 60 1440 66V120H0z" fill="#FFF7EC"/></svg>
+</section>
+
+<main>
+  <div class="cards" id="cards">
+    <a class="card" data-app="task" href="https://task.brin.co.kr/">
+      <div class="pic" style="background:#CFE4F7"><svg width="70" height="70" viewBox="0 0 72 72" fill="none" stroke="#2F6FB5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="14" width="52" height="46" rx="8" fill="#fff"/><path d="M10 27h52M24 8v12M48 8v12"/><circle cx="24" cy="40" r="3" fill="#E5463B" stroke="none"/><circle cx="36" cy="40" r="3" fill="#2F6FB5" stroke="none"/><circle cx="48" cy="40" r="3" fill="#2F6FB5" stroke="none"/><circle cx="24" cy="50" r="3" fill="#2F6FB5" stroke="none"/></svg></div>
+      <div class="nm">태스크 매니저</div>
+      <div class="ds">집행 일정 · 정산 · 연차<br>키워드 잔액</div>
+      <span class="chip">로그인 후 이용</span>
+    </a>
+    <a class="card" data-app="naesu" href="https://naesu.brin.co.kr/">
+      <div class="pic" style="background:#FFE9A8"><svg width="70" height="70" viewBox="0 0 72 72" fill="none" stroke="#B3651B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="36" cy="50" rx="22" ry="8" fill="#FFD966"/><path d="M14 50v-8c0 4 10 8 22 8s22-4 22-8v8"/><ellipse cx="36" cy="34" rx="22" ry="8" fill="#FFD966"/><path d="M14 34v8M58 34v8"/><path d="M36 30v8M32 32h6a2 2 0 010 4h-5"/></svg></div>
+      <div class="nm">내수 정산</div>
+      <div class="ds">거래명세서 · 차수별 청구<br>내수 계산</div>
+      <span class="chip">로그인 후 이용</span>
+    </a>
+    <a class="card" data-app="report" href="https://report.brin.co.kr/">
+      <div class="pic" style="background:#D6EDC4"><svg width="70" height="70" viewBox="0 0 72 72" fill="none" stroke="#2F7A34" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 62h52"/><rect x="15" y="38" width="10" height="18" rx="3" fill="#fff"/><rect x="31" y="26" width="10" height="30" rx="3" fill="#fff"/><rect x="47" y="14" width="10" height="42" rx="3" fill="#92C94B"/></svg></div>
+      <div class="nm">광고 보고서</div>
+      <div class="ds">현장별 성과 · GA4<br>일일보고서 엑셀</div>
+      <span class="chip">로그인 후 이용</span>
+    </a>
+    <a class="card" data-app="meta" href="https://meta.brin.co.kr/">
+      <div class="pic" style="background:#FAD3CF"><svg width="70" height="70" viewBox="0 0 72 72" fill="none" stroke="#C2372E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 30v12a4 4 0 004 4h6l16 10V16L22 26h-6a4 4 0 00-4 4z" fill="#fff"/><path d="M46 28a10 10 0 010 16M52 22a18 18 0 010 28"/></svg></div>
+      <div class="nm">메타·키워드 리포트</div>
+      <div class="ds">메타 광고 · 리드(DB)<br>네이버 캠페인</div>
+      <span class="chip">로그인 후 이용</span>
+    </a>
+  </div>
+  <div class="msg" id="cmsg" role="status"></div>
+
+  <form class="panel" id="loginForm" autocomplete="on">
+    <div class="row">
+      <label>아이디<input id="lid" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      <label>비밀번호<input id="lpw" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn" id="lbtn" type="submit">로그인</button>
+    </div>
+    <div class="msg" id="lmsg" role="alert"></div>
+    <div class="hint">5회 연속 실패하면 10분간 잠겨요 · 로그인은 7일간 유지 · 계정 문의는 관리자에게</div>
+  </form>
+
+  <form class="panel" id="pwForm">
+    <h2 id="pwTitle">비밀번호 변경</h2>
+    <div class="hint" id="pwHint" style="text-align:left">새 비밀번호는 8자 이상입니다. 바꾸면 다른 기기의 로그인은 모두 풀립니다.</div>
+    <div class="row">
+      <label>현재(임시) 비밀번호<input id="pcur" type="password" autocomplete="current-password" required></label>
+    </div>
+    <div class="row">
+      <label>새 비밀번호<input id="pnew" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label>새 비밀번호 확인<input id="pnew2" type="password" autocomplete="new-password" minlength="8" required></label>
+    </div>
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" type="button" id="pcancel" style="background:#fff;color:var(--ink)">취소</button>
+      <button class="btn" id="pbtn" type="submit">변경</button>
+    </div>
+    <div class="msg" id="pmsg" role="alert"></div>
+  </form>
+</main>
+
+<footer>© BRIDGE INSIGHT · brin.co.kr</footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const NAMES = { task: '태스크 매니저', naesu: '내수 정산', report: '광고 보고서', meta: '메타·키워드 리포트' };
+  let me = null;
+
+  function safeNext() {
+    const n = new URLSearchParams(location.search).get('next');
+    if (!n) return null;
+    try { const u = new URL(n); return u.protocol === 'https:' && /(^|\.)brin\.co\.kr$/.test(u.hostname) && u.hostname !== location.hostname ? u.toString() : null; } catch { return null; }
+  }
+  async function api(path, body) {
+    const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+    let d = {}; try { d = await r.json(); } catch {}
+    return { ok: r.ok, status: r.status, data: d };
+  }
+  function msg(el, text, ok) { el.textContent = text || ''; el.style.display = text ? 'block' : 'none'; el.classList.toggle('ok', !!ok); }
+
+  function render() {
+    const logged = !!me && !me.mustChangePw;
+    $('topnav').style.display = me ? 'flex' : 'none';
+    $('loginForm').style.display = me ? 'none' : 'flex';
+    if (me) {
+      $('av').textContent = (me.name || '?').slice(0, 1);
+      $('uname').textContent = me.name;
+      $('urole').textContent = me.isAdmin ? '관리자' : (me.team || '');
+      $('lnkUsers').style.display = me.isAdmin && me.apps.includes('naesu') ? '' : 'none';
+      $('lead').textContent = me.mustChangePw ? `${me.name}님, 처음 로그인하셨어요 · 사용할 비밀번호로 바꿔 주세요` : `${me.name}님, 오늘도 좋은 하루 보내세요 · 이동할 페이지를 고르세요`;
+    } else {
+      $('lead').textContent = '오늘 할 일로 가는 다리 · 한 번 로그인하면 모든 페이지로 건너갈 수 있어요';
+    }
+    if (me && me.mustChangePw) showPw(true);
+    document.querySelectorAll('.card').forEach((c) => {
+      const app = c.dataset.app, chip = c.querySelector('.chip');
+      c.classList.remove('go', 'off');
+      if (!logged) { chip.textContent = '로그인 후 이용'; return; }
+      if (me.apps.includes(app)) { c.classList.add('go'); chip.textContent = '열기 →'; }
+      else { c.classList.add('off'); chip.textContent = '권한 없음'; c.title = `${NAMES[app]} 사용 권한이 없습니다. 관리자에게 요청하세요.`; }
+    });
+  }
+  function showPw(forced) {
+    $('pwForm').style.display = 'flex';
+    $('pwTitle').textContent = forced ? '처음 로그인 · 비밀번호 변경' : '비밀번호 변경';
+    $('pcancel').style.display = forced ? 'none' : '';
+    $('pcur').focus();
+  }
+
+  document.getElementById('cards').addEventListener('click', (e) => {
+    const c = e.target.closest('.card'); if (!c) return;
+    if (!me || me.mustChangePw) { e.preventDefault(); (me ? $('pcur') : $('lid')).focus(); if (!me) msg($('lmsg'), '먼저 로그인해 주세요'); return; }
+    if (c.classList.contains('off')) { e.preventDefault(); msg($('cmsg'), c.title); }
+  });
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const b = $('lbtn'); b.disabled = true; b.textContent = '확인 중…'; msg($('lmsg'), '');
+    const r = await api('login', { username: $('lid').value.trim(), password: $('lpw').value });
+    b.disabled = false; b.textContent = '로그인';
+    if (!r.ok) { msg($('lmsg'), r.data.error || '로그인할 수 없습니다'); return; }
+    $('lpw').value = '';
+    me = r.data.user;
+    if (!me.mustChangePw && safeNext()) { location.replace(safeNext()); return; }
+    render();
+  });
+  $('pwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if ($('pnew').value !== $('pnew2').value) { msg($('pmsg'), '새 비밀번호가 서로 다릅니다'); return; }
+    const b = $('pbtn'); b.disabled = true;
+    const r = await api('password', { current: $('pcur').value, next: $('pnew').value });
+    b.disabled = false;
+    if (!r.ok) { msg($('pmsg'), r.data.error || '변경하지 못했습니다'); return; }
+    ['pcur', 'pnew', 'pnew2'].forEach((id) => { $(id).value = ''; });
+    msg($('pmsg'), '비밀번호를 바꿨습니다', true);
+    const wasForced = me.mustChangePw; me.mustChangePw = false;
+    if (wasForced && safeNext()) { location.replace(safeNext()); return; }
+    setTimeout(() => { $('pwForm').style.display = 'none'; msg($('pmsg'), ''); }, 1200);
+    render();
+  });
+  $('pcancel').addEventListener('click', () => { $('pwForm').style.display = 'none'; msg($('pmsg'), ''); });
+  $('btnPw').addEventListener('click', () => showPw(false));
+  $('btnOut').addEventListener('click', async () => { await api('logout', {}); me = null; $('pwForm').style.display = 'none'; render(); $('lid').focus(); });
+
+  (async () => {
+    const r = await api('me');
+    if (r.ok) {
+      me = r.data.user;
+      if (!me.mustChangePw && safeNext()) { location.replace(safeNext()); return; }
+    }
+    render();
+    if (!me) { if (safeNext()) msg($('lmsg'), '로그인하면 보던 페이지로 돌아갑니다', true); $('lid').focus(); }
+  })();
+})();
+</script>
+</body>
+</html>
