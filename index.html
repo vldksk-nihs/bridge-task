@@ -2254,6 +2254,8 @@ body.light .ls-ledger-l input{color-scheme:light;}
 .ls-ledger-btn{padding:8px 14px;border-radius:9px;font-size:12px;font-weight:800;}
 .ls-ledger-btn:disabled{opacity:.6;cursor:wait;}
 @media(max-width:768px){.ls-ledger-l{margin-left:0;}}
+.my-leave-btn{margin-left:8px;font-size:11.5px;padding:6px 11px;border-radius:9px;white-space:nowrap;}
+.my-leave-btn:disabled{opacity:.6;cursor:wait;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -2551,6 +2553,7 @@ body.light .ls-ledger-l input{color-scheme:light;}
         <button class="btn-ic" onclick="leaveShift(1)" title="다음 달">›</button>
         <button class="btn btn-g" style="font-size:11px;padding:5px 10px;margin-left:6px" onclick="leaveToday()">오늘</button>
         <span class="leave-summary" id="leaveSummary"></span>
+        <button class="btn btn-g my-leave-btn hide" id="myLeaveBtn" onclick="downloadMyLeave()" title="내 연차를 회사 양식(월별)으로 내려받기">📥 내 연차 내역</button>
       </div>
       <div class="leave-cal-wrap">
         <div class="leave-cal-head" id="leaveCalHead"></div>
@@ -5686,6 +5689,43 @@ function loadExcelJS(){
   return _exceljsP;
 }
 function ledgerCol(n){let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
+// ── 공용: 양식 불러오기 / 이름별 월 집계 / 한 줄 채우기 / 저장
+async function ledgerLoadTpl(){
+  await loadExcelJS();
+  const bin=Uint8Array.from(atob(LEAVE_LEDGER_TPL_B64),c=>c.charCodeAt(0));
+  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bin.buffer);
+  return wb;
+}
+function ledgerCounts(base,year){
+  const cnt={};
+  leaveData.forEach(p=>{
+    const c=cnt[p.name]=cnt[p.name]||{};
+    const add=(d,k)=>{if(!d||d.getFullYear()!==year||d>base)return;const m=d.getMonth()+1;(c[m]=c[m]||[0,0])[k]++;};
+    p.dates.forEach(d=>add(d,0)); (p.halfDates||[]).forEach(d=>add(d,1));
+  });
+  return cnt;
+}
+function ledgerFillRow(ws,r,nm,cnt){
+  const row=ws.getRow(r), c=cnt[nm]||{}; let ta=0,th=0;
+  for(let m=1;m<=12;m++){
+    const [a,h]=c[m]||[0,0]; ta+=a; th+=h;
+    row.getCell(7+(m-1)*2).value=a||null;
+    row.getCell(8+(m-1)*2).value=h||null;
+  }
+  const aCols=[],hCols=[];for(let m=1;m<=12;m++){aCols.push(ledgerCol(7+(m-1)*2)+r);hCols.push(ledgerCol(8+(m-1)*2)+r);}
+  row.getCell(5).value={formula:`SUM(${aCols.join(',')})`,result:ta};
+  row.getCell(6).value={formula:`SUM(${hCols.join(',')})`,result:th};
+  row.getCell(4).numFmt='yyyy-mm-dd';
+}
+async function ledgerSave(wb,filename){
+  wb.calcProperties.fullCalcOnLoad=true;
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+const mmdd=d=>String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+
 async function downloadLeaveLedger(){
   if(!((typeof userEmail!=='undefined')&&userEmail===ADMIN_EMAIL)){showToast('관리자만 다운로드할 수 있습니다','err');return;}
   if(!leaveData.length){showToast('연차 데이터가 없습니다','err');return;}
@@ -5694,54 +5734,90 @@ async function downloadLeaveLedger(){
     const v=(document.getElementById('lsLedgerDate')||{}).value||ymdISO(TODAY);
     const base=new Date(v+'T00:00:00'); base.setHours(0,0,0,0);
     const year=leavePlanYear||base.getFullYear();
-    await loadExcelJS();
-    const bin=Uint8Array.from(atob(LEAVE_LEDGER_TPL_B64),c=>c.charCodeAt(0));
-    const wb=new ExcelJS.Workbook(); await wb.xlsx.load(bin.buffer);
-    const ws=wb.worksheets[0];
+    const wb=await ledgerLoadTpl(), ws=wb.worksheets[0], cnt=ledgerCounts(base,year);
     ws.getCell('A3').value=`기준일 : ${base.getFullYear()}년 ${base.getMonth()+1}월 ${base.getDate()}일`;
-    // 이름별 월 집계 (계획표 연도, 기준일까지)
-    const cnt={};
-    leaveData.forEach(p=>{
-      const c=cnt[p.name]=cnt[p.name]||{};
-      const add=(d,k)=>{if(!d||d.getFullYear()!==year||d>base)return;const m=d.getMonth()+1;(c[m]=c[m]||[0,0])[k]++;};
-      p.dates.forEach(d=>add(d,0)); (p.halfDates||[]).forEach(d=>add(d,1));
-    });
-    const fill=(r,nm)=>{
-      const row=ws.getRow(r), c=cnt[nm]||{}; let ta=0,th=0;
-      for(let m=1;m<=12;m++){
-        const [a,h]=c[m]||[0,0]; ta+=a; th+=h;
-        row.getCell(7+(m-1)*2).value=a||null;
-        row.getCell(8+(m-1)*2).value=h||null;
-      }
-      const aCols=[],hCols=[];for(let m=1;m<=12;m++){aCols.push(ledgerCol(7+(m-1)*2)+r);hCols.push(ledgerCol(8+(m-1)*2)+r);}
-      row.getCell(5).value={formula:`SUM(${aCols.join(',')})`,result:ta};
-      row.getCell(6).value={formula:`SUM(${hCols.join(',')})`,result:th};
-      row.getCell(4).numFmt='yyyy-mm-dd';
-    };
     let last=5; const seen=new Set();
     for(let r=6;r<=ws.rowCount;r++){
       const nm=String(ws.getCell(r,3).value||'').trim(); if(!nm)continue;
-      last=r; seen.add(nm); fill(r,nm);
+      last=r; seen.add(nm); ledgerFillRow(ws,r,nm,cnt);
     }
     // 양식 명단에 없는 사람(신규 입사 등)은 맨 아래에 같은 서식으로 추가
     leaveData.map(p=>p.name).filter(n=>!seen.has(n)).forEach(nm=>{
       ws.duplicateRow(last,1,true); last++;
       const row=ws.getRow(last);
       row.getCell(1).value=last-5; row.getCell(2).value=null; row.getCell(3).value=nm; row.getCell(4).value=null;
-      fill(last,nm); seen.add(nm);
+      ledgerFillRow(ws,last,nm,cnt); seen.add(nm);
     });
-    wb.calcProperties.fullCalcOnLoad=true;
-    const buf=await wb.xlsx.writeBuffer();
-    const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-    a.download=`${year}년_브릿지인사이트_연차대장_${String(base.getMonth()+1).padStart(2,'0')}${String(base.getDate()).padStart(2,'0')}기준.xlsx`;
-    document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    await ledgerSave(wb,`${year}년_브릿지인사이트_연차대장_${mmdd(base)}기준.xlsx`);
     showToast('연차대장을 내려받았습니다','ok');
   }catch(e){
     console.error('[BRIN-ledger]',e); showToast('연차대장 생성 실패: '+(e.message||e),'err');
   }finally{
     if(btn){btn.disabled=false;btn.textContent='엑셀 다운로드';}
   }
+}
+
+// ══ 내 연차 내역 다운로드 (본인 것만) ══════════════════════
+// 로그인 이메일 → 연차표 이름. 새 직원이 생기면 여기에 한 줄 추가.
+const LEAVE_NAME_BY_EMAIL={
+  'vldksk@gmail.com':'한신',
+  'mjhlove99@gmail.com':'민지현',
+  'doyobeeee@gmail.com':'김도엽',
+  'cksgud312660@gmail.com':'김찬형',
+  'ja3hyun@gmail.com':'김재현',
+  'dogyeom5@gmail.com':'정도겸',
+};
+function myLeaveName(){
+  const nm=LEAVE_NAME_BY_EMAIL[String((typeof userEmail!=='undefined'&&userEmail)||'').toLowerCase()];
+  return nm&&leaveData.some(p=>p.name===nm)?nm:null;
+}
+function syncMyLeaveBtn(){
+  const b=document.getElementById('myLeaveBtn'); if(b)b.classList.toggle('hide',!myLeaveName());
+}
+async function downloadMyLeave(){
+  const nm=myLeaveName();
+  if(!nm){showToast('연차표와 연결된 계정이 아닙니다. 관리자에게 문의하세요','err');return;}
+  const btn=document.getElementById('myLeaveBtn'); if(btn){btn.disabled=true;}
+  try{
+    const base=new Date(TODAY); base.setHours(0,0,0,0);
+    const year=leavePlanYear||base.getFullYear();
+    const wb=await ledgerLoadTpl(), ws=wb.worksheets[0], cnt=ledgerCounts(base,year);
+    ws.getCell('A1').value='브릿지인사이트 연차관리대장 (개인)';
+    ws.getCell('A3').value=`기준일 : ${base.getFullYear()}년 ${base.getMonth()+1}월 ${base.getDate()}일 · ${nm}`;
+    // 본인 행만 남기기 (아래에서부터 지움)
+    let mine=0; for(let r=6;r<=ws.rowCount;r++){if(String(ws.getCell(r,3).value||'').trim()===nm){mine=r;break;}}
+    for(let r=ws.rowCount;r>=6;r--){ if(r!==mine && !(mine===0&&r===6)) ws.spliceRows(r,1); }
+    const row=ws.getRow(6); row.getCell(1).value=1;
+    if(!mine){row.getCell(2).value=null;row.getCell(3).value=nm;row.getCell(4).value=null;}
+    ledgerFillRow(ws,6,nm,cnt);
+    // 2번째 시트: 월별 사용 내역
+    const p=leaveData.find(x=>x.name===nm);
+    const items=[...p.dates.map(d=>({d,k:'연차'})),...(p.halfDates||[]).map(d=>({d,k:'반차'}))]
+      .filter(x=>x.d&&x.d.getFullYear()===year).sort((a,b)=>a.d-b.d);
+    const ws2=wb.addWorksheet('월별 사용 내역',{views:[{state:'frozen',ySplit:3}]});
+    const DOW=['일','월','화','수','목','금','토'];
+    ws2.columns=[{width:8},{width:14},{width:7},{width:8},{width:10}];
+    ws2.mergeCells('A1:E1'); ws2.getCell('A1').value=`${year}년 ${nm} 연차 사용 내역`;
+    ws2.getCell('A1').font={name:'맑은 고딕',size:14,bold:true}; ws2.getCell('A1').alignment={horizontal:'center'};
+    ws2.getCell('A2').value=`기준일 ${ymdISO(base)} · 연차 ${items.filter(x=>x.k==='연차'&&x.d<=base).length}회 · 반차 ${items.filter(x=>x.k==='반차'&&x.d<=base).length}회 사용 / 예정 ${items.filter(x=>x.d>base).length}건`;
+    ws2.getCell('A2').font={name:'맑은 고딕',size:10,color:{argb:'FF555555'}};
+    const thin={style:'thin',color:{argb:'FFBFBFBF'}}, bd={top:thin,left:thin,bottom:thin,right:thin};
+    const hdr=ws2.getRow(3); hdr.values=['월','날짜','요일','구분','상태'];
+    hdr.eachCell(c=>{c.font={name:'맑은 고딕',size:10,bold:true};c.alignment={horizontal:'center'};c.border=bd;c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF1CC'}};});
+    let prevM=0;
+    items.forEach(x=>{
+      const m=x.d.getMonth()+1, done=x.d<=base;
+      const xd=new Date(Date.UTC(x.d.getFullYear(),x.d.getMonth(),x.d.getDate())); // 엑셀은 UTC로 저장 → 현지 자정을 넣으면 하루 밀림
+      const r=ws2.addRow([m!==prevM?`${m}월`:'',xd,DOW[x.d.getDay()],x.k,done?'사용':'예정']); prevM=m;
+      r.getCell(2).numFmt='yyyy-mm-dd';
+      r.eachCell({includeEmpty:true},c=>{c.font={name:'맑은 고딕',size:10,color:done?undefined:{argb:'FF8A8A8A'}};c.alignment={horizontal:'center'};c.border=bd;});
+    });
+    if(!items.length){ws2.addRow(['','등록된 연차가 없습니다']);}
+    await ledgerSave(wb,`${year}년_연차내역_${nm}_${mmdd(base)}기준.xlsx`);
+    showToast('내 연차 내역을 내려받았습니다','ok');
+  }catch(e){
+    console.error('[BRIN-myleave]',e); showToast('내려받기 실패: '+(e.message||e),'err');
+  }finally{ if(btn)btn.disabled=false; }
 }
 // ─── 연차 ───────────────────────────────────────
 let leaveData=[]; // [{name, dates:[Date,...]}]
@@ -7366,6 +7442,7 @@ function renderLeaveSummary(){
 }
 
 function renderLeave(){
+  try{syncMyLeaveBtn();}catch(e){}
   const head=document.getElementById('leaveCalHead');
   const grid=document.getElementById('leaveCalGrid');
   const labelEl=document.getElementById('leaveMonthLabel');
