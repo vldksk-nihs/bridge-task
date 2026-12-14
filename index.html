@@ -2256,6 +2256,38 @@ body.light .ls-ledger-l input{color-scheme:light;}
 @media(max-width:768px){.ls-ledger-l{margin-left:0;}}
 .my-leave-btn{margin-left:8px;font-size:11.5px;padding:6px 11px;border-radius:9px;white-space:nowrap;}
 .my-leave-btn:disabled{opacity:.6;cursor:wait;}
+
+/* ══ 서버 로그인 / 계정 창 ══ */
+.srv-in{width:100%;box-sizing:border-box;padding:11px 14px;border-radius:8px;border:1px solid var(--bd2);background:var(--sur3);color:var(--tx);font-size:14px;font-family:inherit;outline:none;margin-bottom:10px;}
+.srv-in:focus{border-color:var(--pri);}
+.srv-err{font-size:12px;color:var(--red);margin-bottom:10px;padding:8px 12px;background:rgba(217,112,107,.12);border-radius:6px;}
+.srv-modal{position:fixed;inset:0;background:rgba(5,10,25,.6);display:none;align-items:center;justify-content:center;z-index:9000;padding:16px;}
+.srv-modal.show{display:flex;}
+.srv-mcard{background:var(--sur);border:1px solid var(--bd2);border-radius:14px;width:min(560px,100%);max-height:86vh;overflow:auto;padding:18px 20px;}
+.srv-mh{display:flex;align-items:baseline;gap:8px;margin-bottom:14px;}
+.srv-mh b{font-size:16px;color:var(--tx);} .srv-mh span{font-size:12px;color:var(--tx3);}
+.srv-x{margin-left:auto;background:none;border:none;color:var(--tx3);font-size:16px;cursor:pointer;}
+.srv-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.srv-tabs button{border:1px solid var(--bd2);background:var(--sur2);color:var(--tx2);font:600 12px inherit;font-family:inherit;padding:7px 12px;border-radius:8px;cursor:pointer;}
+.srv-tabs button.on{background:var(--pri);border-color:var(--pri);color:var(--on-pri,#fff);}
+.srv-note{font-size:12px;color:var(--tx2);background:var(--sur2);border-radius:8px;padding:9px 12px;margin-bottom:10px;line-height:1.5;}
+.srv-ulist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.srv-urow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;}
+.srv-urow.off{opacity:.5;}
+.srv-uinfo{flex:1;min-width:0;font-size:13px;color:var(--tx);} .srv-uinfo>span{font-size:11.5px;color:var(--tx3);}
+.srv-umeta{font-size:11px;color:var(--tx3);margin-top:2px;} .srv-umeta em{font-style:normal;color:var(--orange);margin-left:6px;}
+.srv-uact{display:flex;flex-direction:column;gap:4px;flex-shrink:0;}
+.srv-uact button{border:1px solid var(--bd2);background:var(--sur2);color:var(--tx2);font-size:11px;padding:5px 9px;border-radius:7px;cursor:pointer;font-family:inherit;}
+.srv-add{border-top:1px solid var(--bd);padding-top:12px;} .srv-add>b{display:block;font-size:13px;margin-bottom:8px;color:var(--tx);}
+.srv-addgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px;}
+.srv-chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tx2);margin:0 0 10px;}
+.srv-tmp{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(244,192,117,.14);border:1px solid rgba(244,192,117,.5);font-size:13px;color:var(--tx);display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.srv-tmp code{font-size:15px;font-weight:800;letter-spacing:.04em;background:var(--sur2);padding:2px 8px;border-radius:6px;}
+.srv-tmp button{margin-left:auto;border:1px solid var(--bd2);background:var(--sur2);color:var(--tx);border-radius:7px;padding:4px 10px;cursor:pointer;font-size:12px;}
+.srv-audit{font-size:12px;color:var(--tx2);display:flex;flex-direction:column;gap:4px;}
+.srv-audit>div{display:flex;gap:8px;align-items:baseline;border-bottom:1px solid var(--bd);padding:5px 0;}
+.srv-audit span{color:var(--tx3);font-variant-numeric:tabular-nums;flex-shrink:0;width:92px;} .srv-audit b{color:var(--tx);} .srv-audit i{color:var(--tx3);font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media(max-width:768px){.srv-addgrid{grid-template-columns:1fr;}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
@@ -2359,6 +2391,7 @@ body.light .ls-ledger-l input{color-scheme:light;}
     <button class="btn btn-g hide" id="settingsBtn" style="font-size:11px;padding:5px 11px" onclick="openSettings()">⚙ 설정</button>
     <button class="btn btn-g hide" id="groqKeyBtn" style="font-size:11px;padding:5px 11px" onclick="openGroqKeyModal()" title="Brin AI용 Groq API 키 설정">🔑 API 키</button>
     <button class="btn btn-p" style="font-size:11px;padding:5px 11px" id="loginBtn" onclick="handleLogin()">Google 로그인</button>
+    <button class="btn btn-g hide" style="font-size:11px;padding:5px 11px" id="srvAcctBtn" onclick="srvOpenAccount()">👤 계정</button>
     <button class="btn btn-g hide" style="font-size:11px;padding:5px 11px" id="logoutBtn" onclick="handleLogout()">로그아웃</button>
   </div>
 </header>
@@ -2458,6 +2491,29 @@ body.light .ls-ledger-l input{color-scheme:light;}
         <button id="passSkipBtn" style="display:none;margin-top:8px;background:none;border:1px solid var(--bd2);color:var(--tx2);border-radius:8px;padding:9px;font-size:12px;width:100%;cursor:pointer" onclick="bypassToGoogle()">
           설정 없이 계속하기 (관리자)
         </button>
+      </div>
+      <!-- ⓪ 서버 로그인 (task.brin.co.kr) — 아이디·비밀번호 -->
+      <div id="srvView" style="display:none">
+        <div style="font-size:11px;font-weight:800;letter-spacing:.15em;color:var(--tx3);margin-bottom:16px">BRIN TASK MANAGER</div>
+        <div id="srvLoginBox">
+          <h2 style="margin:0 0 6px;font-size:20px">로그인</h2>
+          <p style="margin:0 0 18px;font-size:13px;color:var(--tx2)">브릿지인사이트 계정으로 로그인하세요</p>
+          <input id="srvUser" class="srv-in" type="text" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" onkeydown="if(event.key==='Enter')document.getElementById('srvPw').focus()">
+          <input id="srvPw" class="srv-in" type="password" placeholder="비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter')srvLogin()">
+          <div id="srvErr" class="srv-err" style="display:none"></div>
+          <button id="srvLoginBtn" onclick="srvLogin()" class="btn btn-p" style="width:100%;padding:11px;font-size:14px;border-radius:8px">로그인</button>
+          <p style="margin:14px 0 0;font-size:11px;color:var(--tx3);text-align:center">계정이나 비밀번호는 관리자에게 요청하세요</p>
+        </div>
+        <div id="srvPwBox" style="display:none">
+          <h2 style="margin:0 0 6px;font-size:20px">비밀번호 변경</h2>
+          <p style="margin:0 0 18px;font-size:13px;color:var(--tx2)">처음 로그인하셨습니다. 사용할 비밀번호로 바꿔 주세요.<br><span style="font-size:11.5px;color:var(--tx3)">8자 이상, 영문과 숫자를 함께</span></p>
+          <input id="srvPwCur" class="srv-in" type="password" placeholder="현재(임시) 비밀번호" autocomplete="current-password">
+          <input id="srvPwNew" class="srv-in" type="password" placeholder="새 비밀번호" autocomplete="new-password">
+          <input id="srvPwNew2" class="srv-in" type="password" placeholder="새 비밀번호 확인" autocomplete="new-password" onkeydown="if(event.key==='Enter')srvChangePw(true)">
+          <div id="srvPwErr" class="srv-err" style="display:none"></div>
+          <button onclick="srvChangePw(true)" class="btn btn-p" style="width:100%;padding:11px;font-size:14px;border-radius:8px">변경하고 시작하기</button>
+          <button onclick="srvLogout()" style="margin-top:8px;background:none;border:1px solid var(--bd2);color:var(--tx2);border-radius:8px;padding:9px;font-size:12px;width:100%;cursor:pointer">다른 계정으로 로그인</button>
+        </div>
       </div>
       <!-- ② Google 연동 화면 -->
       <div id="googleView" style="display:none">
@@ -3528,6 +3584,7 @@ let _lastSilentAt= 0;
 const SILENT_BACKOFF = [10000, 60000, 180000];   // 실패 시 10초 → 1분 → 3분
 
 function startSilentRefreshTimer(expMs) {
+  if (typeof SERVER_MODE!=='undefined' && SERVER_MODE) return;
   if (_silentRefreshTimer) clearTimeout(_silentRefreshTimer);
   const msLeft = expMs - Date.now() - 10 * 60 * 1000; // 만료 10분 전 (여유 확대)
   if (msLeft <= 0) { silentRefresh(); return; }
@@ -3538,6 +3595,7 @@ function startSilentRefreshTimer(expMs) {
    5분마다 만료 임박 여부를 별도로 점검한다. */
 let _tokenWatchTimer = null;
 function startTokenWatchdog(){
+  if(typeof SERVER_MODE!=='undefined'&&SERVER_MODE)return;
   if (_tokenWatchTimer) clearInterval(_tokenWatchTimer);
   _tokenWatchTimer = setInterval(() => {
     if (!token || !_lastTokenExp) return;
@@ -3564,6 +3622,7 @@ function handleTokenFailure(reason){
 
 
 function silentRefresh() {
+  if (typeof SERVER_MODE!=='undefined' && SERVER_MODE) return;
   if (!tokenClient) { showReconnectBanner(); return; }
   if (_silentBusy) return;                       // 중복 요청 방지
   _silentBusy = true;
@@ -4329,6 +4388,191 @@ function scls(s){if(!s)return'';if(isDoneStatus(s))return's-done';if(isStopped(s
 function bcls(s){if(!s)return'bar-pre';if(isDoneStatus(s))return'bar-done';if(isStopped(s))return'bar-stop';if(isNotStarted(s))return'bar-todo';{const k=subStatus(s);if(k)return'bar-'+k;}if(isOngoing(s))return'bar-on';return'bar-pre';}
 function mcls(m){if(!m)return'm-default';const l=m.toLowerCase();if(l.includes('나스'))return'm-nas';if(l.includes('카페'))return'm-naver';if(l.includes('m2'))return'm-m2';if(l.includes('meta')||l.includes('메타'))return'm-meta';if(l.includes('kakao')||l.includes('카카오'))return'm-kakao';if(l.includes('youtube')||l.includes('유튜브'))return'm-youtube';if(l.includes('거래명세서'))return'm-gm';return'm-default';}
 
+
+// ══ 서버 로그인 모드 (task.brin.co.kr / brin-task.pages.dev) ═══════════════
+// 이 주소에서는 구글 로그인 대신 아이디·비밀번호로 로그인하고,
+// 구글 시트 요청은 서버(/api/sheets)가 서비스 계정으로 대신 처리한다.
+// 기존 github.io 주소는 전환 기간 동안 예전 방식(팀 비밀번호 + 구글 로그인) 그대로.
+const SERVER_MODE=/(^|\.)task\.brin\.co\.kr$|(^|\.)brin-task\.pages\.dev$/.test(location.hostname)||/[?&]server=1\b/.test(location.search);
+let srvUser=null;
+if(SERVER_MODE){
+  const _origFetch=window.fetch.bind(window);
+  const GS='https://sheets.googleapis.com/v4/spreadsheets/';
+  window.fetch=function(input,init){
+    const url=typeof input==='string'?input:(input&&input.url)||'';
+    if(url.startsWith(GS)){
+      const o=Object.assign({},init||{});
+      const h=new Headers(o.headers||{}); h.delete('Authorization'); o.headers=h;
+      o.credentials='same-origin';
+      return _origFetch('/api/sheets/'+url.slice(GS.length),o).then(r=>{
+        if(r.status===401)srvSessionExpired();
+        return r;
+      });
+    }
+    return _origFetch(input,init);
+  };
+}
+async function srvApi(path,opt={}){
+  const res=await fetch('/api/'+path,{credentials:'same-origin',...opt,
+    headers:{'Content-Type':'application/json',...(opt.headers||{})}});
+  let data={}; try{data=await res.json();}catch(e){}
+  return {ok:res.ok,status:res.status,data};
+}
+function srvShow(which){
+  ['passView','googleView'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  document.getElementById('srvView').style.display='';
+  document.getElementById('srvLoginBox').style.display=which==='pw'?'none':'';
+  document.getElementById('srvPwBox').style.display=which==='pw'?'':'none';
+  document.getElementById('lscreen').classList.remove('hide');
+  setTimeout(()=>{const f=document.getElementById(which==='pw'?'srvPwCur':'srvUser');if(f)f.focus();},50);
+}
+function srvErr(id,msg){const el=document.getElementById(id);el.textContent=msg;el.style.display=msg?'':'none';}
+async function srvInit(){
+  const lb=document.getElementById('loginBtn'); if(lb)lb.classList.add('hide');
+  const r=await srvApi('me');
+  if(r.ok&&r.data.user){
+    srvUser=r.data.user;
+    if(srvUser.mustChangePw){srvShow('pw');return;}
+    srvEnter();
+  }else srvShow('login');
+}
+function srvEnter(){
+  token='server';                                   // 기존 코드의 '로그인됨' 판정용 표시값
+  userEmail=String(srvUser.email||'').toLowerCase(); // 기존 팀·권한 판정은 이메일 기준 그대로
+  hideLscreen();
+  onLoggedIn();
+}
+async function srvLogin(){
+  const u=document.getElementById('srvUser').value.trim(), p=document.getElementById('srvPw').value;
+  if(!u||!p){srvErr('srvErr','아이디와 비밀번호를 입력하세요');return;}
+  const btn=document.getElementById('srvLoginBtn'); btn.disabled=true; btn.textContent='확인 중…';
+  const r=await srvApi('login',{method:'POST',body:JSON.stringify({username:u,password:p})});
+  btn.disabled=false; btn.textContent='로그인';
+  if(!r.ok){srvErr('srvErr',r.data.error||'로그인에 실패했습니다');return;}
+  srvErr('srvErr','');
+  srvUser=r.data.user;
+  document.getElementById('srvPw').value='';
+  if(srvUser.mustChangePw){document.getElementById('srvPwCur').value=p;srvShow('pw');return;}
+  srvEnter();
+}
+async function srvChangePw(fromLogin){
+  const pre=fromLogin?'srvPw':'acPw';
+  const cur=document.getElementById(pre+'Cur').value, nw=document.getElementById(pre+'New').value, nw2=document.getElementById(pre+'New2').value;
+  const errId=fromLogin?'srvPwErr':'acPwErr';
+  if(nw!==nw2){srvErr(errId,'새 비밀번호가 서로 다릅니다');return;}
+  const r=await srvApi('password',{method:'POST',body:JSON.stringify({current:cur,next:nw})});
+  if(!r.ok){srvErr(errId,r.data.error||'변경에 실패했습니다');return;}
+  srvErr(errId,'');
+  [pre+'Cur',pre+'New',pre+'New2'].forEach(id=>{document.getElementById(id).value='';});
+  showToast('비밀번호를 변경했습니다','ok');
+  if(fromLogin){srvUser.mustChangePw=false;srvEnter();}
+}
+async function srvLogout(){
+  try{await srvApi('logout',{method:'POST'});}catch(e){}
+  location.reload();
+}
+let _srvExpiredShown=false;
+function srvSessionExpired(){
+  if(_srvExpiredShown)return; _srvExpiredShown=true;
+  clearInterval(pollTimer);
+  showToast('로그인이 만료되었습니다. 다시 로그인해 주세요','warn');
+  setTimeout(()=>location.reload(),1200);
+}
+
+// ── 계정 창: 비밀번호 변경 + (관리자) 계정 관리 ──
+function srvOpenAccount(){
+  let m=document.getElementById('srvAcctModal');
+  if(!m){
+    m=document.createElement('div'); m.id='srvAcctModal'; m.className='srv-modal';
+    m.onclick=e=>{if(e.target===m)m.classList.remove('show');};
+    document.body.appendChild(m);
+  }
+  const isAdm=srvUser&&srvUser.role==='admin';
+  m.innerHTML=`<div class="srv-mcard">
+    <div class="srv-mh"><b>👤 ${escHtml(srvUser.name)}</b><span>${escHtml(srvUser.username)}${srvUser.team?' · '+escHtml(srvUser.team):''}</span>
+      <button class="srv-x" onclick="document.getElementById('srvAcctModal').classList.remove('show')">✕</button></div>
+    ${isAdm?`<div class="srv-tabs"><button class="on" id="acTabPw" onclick="srvAcctTab('pw')">비밀번호 변경</button><button id="acTabUsers" onclick="srvAcctTab('users')">계정 관리</button><button id="acTabAudit" onclick="srvAcctTab('audit')">변경 기록</button></div>`:''}
+    <div id="acPanePw">
+      <input id="acPwCur" class="srv-in" type="password" placeholder="현재 비밀번호" autocomplete="current-password">
+      <input id="acPwNew" class="srv-in" type="password" placeholder="새 비밀번호 (8자 이상, 영문+숫자)" autocomplete="new-password">
+      <input id="acPwNew2" class="srv-in" type="password" placeholder="새 비밀번호 확인" autocomplete="new-password">
+      <div id="acPwErr" class="srv-err" style="display:none"></div>
+      <button class="btn btn-p" style="width:100%;padding:10px" onclick="srvChangePw(false)">비밀번호 변경</button>
+    </div>
+    <div id="acPaneUsers" style="display:none"></div>
+    <div id="acPaneAudit" style="display:none"></div>
+  </div>`;
+  m.classList.add('show');
+}
+function srvAcctTab(t){
+  ['Pw','Users','Audit'].forEach(k=>{
+    document.getElementById('acPane'+k).style.display=(k.toLowerCase()===t)?'':'none';
+    const b=document.getElementById('acTab'+k); if(b)b.classList.toggle('on',k.toLowerCase()===t);
+  });
+  if(t==='users')srvLoadUsers();
+  if(t==='audit')srvLoadAudit();
+}
+const SRV_TEAMS=['관리자','1팀','2팀','3팀'];
+async function srvLoadUsers(){
+  const el=document.getElementById('acPaneUsers'); el.innerHTML='<div class="srv-note">불러오는 중…</div>';
+  const r=await srvApi('admin/users');
+  if(!r.ok){el.innerHTML=`<div class="srv-err">${escHtml(r.data.error||'불러오기 실패')}</div>`;return;}
+  const fmt=t=>t?new Date(t).toLocaleDateString('ko-KR',{month:'numeric',day:'numeric'}):'-';
+  el.innerHTML=`<div class="srv-note">임시 비밀번호는 발급할 때 <b>한 번만</b> 보입니다. 본인에게 직접 전달하세요. 첫 로그인 때 본인이 바꿉니다.</div>
+    <div class="srv-ulist">${r.data.users.map(u=>`<div class="srv-urow${u.active?'':' off'}">
+      <div class="srv-uinfo"><b>${escHtml(u.name)}</b> <span>${escHtml(u.username)}</span>
+        <div class="srv-umeta">${escHtml(u.team||'-')} · ${u.role==='admin'?'관리자':'팀원'} · ${u.email?escHtml(u.email):'이메일 없음'} · 최근 ${fmt(u.last_login)}
+        ${!u.has_pw?'<em>비밀번호 미발급</em>':u.must_change_pw?'<em>첫 로그인 전</em>':''}${u.active?'':'<em>사용 중지</em>'}</div></div>
+      <div class="srv-uact">
+        <button onclick="srvResetPw(${u.id},'${escHtml(u.name)}')">${u.has_pw?'비밀번호 재발급':'비밀번호 발급'}</button>
+        ${u.id===srvUser.id?'':`<button onclick="srvToggleActive(${u.id},${u.active?0:1})">${u.active?'사용 중지':'다시 사용'}</button>`}
+      </div></div>`).join('')}</div>
+    <div class="srv-add"><b>계정 추가</b>
+      <div class="srv-addgrid">
+        <input id="nuUser" class="srv-in" placeholder="아이디 (영문 소문자·숫자)">
+        <input id="nuName" class="srv-in" placeholder="이름">
+        <input id="nuEmail" class="srv-in" placeholder="예전 로그인 gmail (권한 연결용, 선택)">
+        <select id="nuTeam" class="srv-in">${SRV_TEAMS.map(t=>`<option>${t}</option>`).join('')}</select>
+      </div>
+      <label class="srv-chk"><input type="checkbox" id="nuAdmin"> 관리자 권한</label>
+      <div id="nuErr" class="srv-err" style="display:none"></div>
+      <button class="btn btn-p" style="width:100%;padding:9px" onclick="srvAddUser()">추가하고 임시 비밀번호 발급</button>
+    </div>
+    <div id="srvTmpOut"></div>`;
+}
+function srvShowTmp(name,pw){
+  const o=document.getElementById('srvTmpOut');
+  o.innerHTML=`<div class="srv-tmp">🔑 <b>${escHtml(name)}</b> 임시 비밀번호: <code>${escHtml(pw)}</code>
+    <button onclick="navigator.clipboard&&navigator.clipboard.writeText('${pw}');showToast('복사했습니다','ok')">복사</button></div>`;
+  o.scrollIntoView({block:'nearest'});
+}
+async function srvResetPw(id,name){
+  const r=await srvApi(`admin/users/${id}/reset`,{method:'POST'});
+  if(!r.ok){showToast(r.data.error||'발급 실패','err');return;}
+  await srvLoadUsers(); srvShowTmp(name,r.data.tempPassword);
+}
+async function srvToggleActive(id,active){
+  const r=await srvApi(`admin/users/${id}/active`,{method:'POST',body:JSON.stringify({active:!!active})});
+  if(!r.ok){showToast(r.data.error||'변경 실패','err');return;}
+  srvLoadUsers();
+}
+async function srvAddUser(){
+  const body={username:document.getElementById('nuUser').value.trim(),name:document.getElementById('nuName').value.trim(),
+    email:document.getElementById('nuEmail').value.trim(),team:document.getElementById('nuTeam').value,
+    role:document.getElementById('nuAdmin').checked?'admin':'member'};
+  const r=await srvApi('admin/users',{method:'POST',body:JSON.stringify(body)});
+  if(!r.ok){srvErr('nuErr',r.data.error||'추가 실패');return;}
+  await srvLoadUsers(); srvShowTmp(body.name,r.data.tempPassword);
+}
+async function srvLoadAudit(){
+  const el=document.getElementById('acPaneAudit'); el.innerHTML='<div class="srv-note">불러오는 중…</div>';
+  const r=await srvApi('admin/audit?limit=200');
+  if(!r.ok){el.innerHTML=`<div class="srv-err">${escHtml(r.data.error||'불러오기 실패')}</div>`;return;}
+  const A={'login':'로그인','login:fail':'로그인 실패','password:change':'비밀번호 변경','sheet:PUT':'시트 수정','sheet:POST':'시트 수정',
+    'admin:create':'계정 추가','admin:reset':'비밀번호 발급','admin:activate':'계정 사용','admin:deactivate':'계정 중지','admin:update':'계정 수정'};
+  el.innerHTML=`<div class="srv-audit">${r.data.audit.map(a=>`<div><span>${new Date(a.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+    <b>${escHtml(a.username||'-')}</b> ${escHtml(A[a.action]||a.action)} <i>${escHtml(a.target||'')}</i></div>`).join('')||'<div class="srv-note">기록이 없습니다</div>'}</div>`;
+}
 // ── OAUTH ──────────────────────────────────────
 let tokenClient;
 
@@ -4339,6 +4583,7 @@ let tokenClient;
 const SHEETS_WRITE_SCOPE='https://www.googleapis.com/auth/spreadsheets';
 let _grantedScope=safeStorage.get('brin_scope')||'';
 function hasSheetsWriteScope(){
+  if(typeof SERVER_MODE!=='undefined'&&SERVER_MODE)return true;
   return String(_grantedScope||'').split(/\s+/).includes(SHEETS_WRITE_SCOPE);
 }
 function rememberScope(sc){
@@ -4396,6 +4641,7 @@ function handleLogin(){
   if(tokenClient)tokenClient.requestAccessToken({ hint:userEmail||undefined });
 }
 function handleLogout(){
+  if(typeof SERVER_MODE!=='undefined'&&SERVER_MODE){srvLogout();return;}
   deactivateSidebar();
   if(token)try{google.accounts.oauth2.revoke(token,()=>{});}catch(e){}
   token=null;userEmail='';rows=[];groups=[];clearToken();clearTokenDB().catch(()=>{});if(_silentRefreshTimer)clearTimeout(_silentRefreshTimer);
@@ -4462,6 +4708,12 @@ function onLoggedIn(){
   clearInterval(pollTimer);
   pollTimer=setInterval(fetchData,CFG.pollMin*60000);
   startTokenWatchdog();
+  if(SERVER_MODE&&srvUser){
+    document.getElementById('userEmail').textContent=srvUser.name+(srvUser.team?` · ${srvUser.team}`:'');
+    const isAdm=srvUser.role==='admin';
+    document.getElementById('userBadge').textContent=isAdm?'관리자':'팀원';
+    const ab=document.getElementById('srvAcctBtn'); if(ab)ab.classList.remove('hide');
+  }
 }
 
 // ── LOADING / TOAST ──────────────────────────
@@ -8040,6 +8292,7 @@ window.addEventListener('load',()=>{
 
   // ── 초기화: 패스프레이즈 → Google 토큰 순서 확인 ──
   const doInit = async () => {
+    if (SERVER_MODE) { srvInit(); return; }   // task.brin.co.kr: 아이디·비밀번호 로그인
     if (typeof google === 'undefined') { setTimeout(doInit, 200); return; }
     if (CFG.clientId) initGIS();
 
