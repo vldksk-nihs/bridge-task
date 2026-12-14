@@ -4436,8 +4436,13 @@ async function srvInit(){
     srvUser=r.data.user;
     if(srvUser.mustChangePw){srvShow('pw');return;}
     srvEnter();
+  }else if(r.data&&r.data.sso){
+    // 통합 로그인: 내수 로그인 화면으로 이동했다가 로그인 후 이 주소로 돌아옴
+    if(r.data.denied){srvShow('login');document.getElementById('srvLoginBox').innerHTML=`<h2 style="margin:0 0 6px;font-size:20px">권한 없음</h2><p style="font-size:13px;color:var(--tx2);line-height:1.6">${escHtml(r.data.error)}</p><a class="btn btn-p" style="display:block;text-align:center;padding:10px;border-radius:8px;text-decoration:none" href="${r.data.login}">통합 로그인 화면</a>`;return;}
+    location.href=srvLoginUrl(r.data.login);
   }else srvShow('login');
 }
+function srvLoginUrl(base){return (base||'https://naesu.brin.co.kr/')+'?next='+encodeURIComponent(location.href);}
 function srvEnter(){
   token='server';                                   // 기존 코드의 '로그인됨' 판정용 표시값
   userEmail=String(srvUser.email||'').toLowerCase(); // 기존 팀·권한 판정은 이메일 기준 그대로
@@ -4470,7 +4475,8 @@ async function srvChangePw(fromLogin){
   if(fromLogin){srvUser.mustChangePw=false;srvEnter();}
 }
 async function srvLogout(){
-  try{await srvApi('logout',{method:'POST'});}catch(e){}
+  let r=null; try{r=await srvApi('logout',{method:'POST'});}catch(e){}
+  if(r&&r.data&&r.data.login){location.href=r.data.login;return;}
   location.reload();
 }
 let _srvExpiredShown=false;
@@ -4478,7 +4484,7 @@ function srvSessionExpired(){
   if(_srvExpiredShown)return; _srvExpiredShown=true;
   clearInterval(pollTimer);
   showToast('로그인이 만료되었습니다. 다시 로그인해 주세요','warn');
-  setTimeout(()=>location.reload(),1200);
+  setTimeout(()=>{if(srvUser&&srvUser.sso)location.href=srvLoginUrl();else location.reload();},1200);
 }
 
 // ── 계정 창: 비밀번호 변경 + (관리자) 계정 관리 ──
@@ -4490,6 +4496,22 @@ function srvOpenAccount(){
     document.body.appendChild(m);
   }
   const isAdm=srvUser&&srvUser.role==='admin';
+  if(srvUser&&srvUser.sso){
+    // 통합 로그인: 비밀번호·계정 관리는 내수에서
+    const N='https://naesu.brin.co.kr/';
+    m.innerHTML=`<div class="srv-mcard">
+      <div class="srv-mh"><b>👤 ${escHtml(srvUser.name)}</b><span>${escHtml(srvUser.username)}${srvUser.team?' · '+escHtml(srvUser.team):''}</span>
+        <button class="srv-x" onclick="document.getElementById('srvAcctModal').classList.remove('show')">✕</button></div>
+      <div class="srv-note" style="margin-bottom:10px">브릿지인사이트 통합 로그인 계정입니다. 비밀번호·계정은 내수 사이트에서 관리합니다.</div>
+      <a class="btn btn-p" style="display:block;text-align:center;padding:10px;border-radius:8px;text-decoration:none;margin-bottom:8px" href="${N}#/account" target="_blank" rel="noopener">비밀번호 변경</a>
+      ${isAdm?`<a class="btn" style="display:block;text-align:center;padding:10px;border-radius:8px;text-decoration:none;margin-bottom:8px" href="${N}#/users" target="_blank" rel="noopener">계정 관리 (사용자 추가·임시 비밀번호·사용 사이트)</a>
+      <div class="srv-tabs"><button class="on" id="acTabAudit">Task 변경 기록</button></div><div id="acPaneAudit"></div>`:''}
+      <button onclick="srvLogout()" style="margin-top:8px;background:none;border:1px solid var(--bd2);color:var(--tx2);border-radius:8px;padding:9px;font-size:12px;width:100%;cursor:pointer">로그아웃</button>
+    </div>`;
+    m.classList.add('show');
+    if(isAdm)srvLoadAudit();
+    return;
+  }
   m.innerHTML=`<div class="srv-mcard">
     <div class="srv-mh"><b>👤 ${escHtml(srvUser.name)}</b><span>${escHtml(srvUser.username)}${srvUser.team?' · '+escHtml(srvUser.team):''}</span>
       <button class="srv-x" onclick="document.getElementById('srvAcctModal').classList.remove('show')">✕</button></div>

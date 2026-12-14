@@ -8,8 +8,11 @@
  *     → 팀원은 시트를 직접 공유받을 필요가 없다
  *  4) 시트 쓰기 기록(audit) — 누가 무엇을 고쳤는지
  *
+ * 통합 로그인(2026-12-14): AUTH_DB(내수 D1 brin-naesu) 바인딩이 있으면 내수 계정 세션(brin_sso 쿠키)으로 인증.
+ *   로그인·비밀번호·계정 관리는 내수(naesu.brin.co.kr)에서 한다. AUTH_DB가 없으면 예전 자체 로그인으로 동작.
+ *
  * 필요한 설정 (Cloudflare Pages 프로젝트 brin-task)
- *  - D1 바인딩: DB
+ *  - D1 바인딩: DB (Task 전용: 변경 기록), AUTH_DB (brin-naesu: 통합 로그인)
  *  - 비밀 변수: GOOGLE_SA_KEY (서비스 계정 JSON 전체)
  */
 
@@ -330,6 +333,41 @@ async function handleAdmin(request, env, user, parts) {
   return err(404, '없는 관리 기능입니다');
 }
 
+// ── 통합 로그인(SSO): 내수 D1의 세션·계정 ──────────────────
+const SSO_COOKIE = 'brin_sso', SSO_DOMAIN = 'brin.co.kr', SSO_LOGIN = 'https://naesu.brin.co.kr/';
+const SSO_TTL = 7 * 24 * 3600, SSO_RENEW_BELOW = 3 * 24 * 3600;
+function ssoCookie(sid, maxAge, host) {
+  const dom = host === SSO_DOMAIN || host.endsWith('.' + SSO_DOMAIN) ? `; Domain=${SSO_DOMAIN}` : '';
+  return `${SSO_COOKIE}=${sid}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax${dom}`;
+}
+// 반환: { user } | { user, setCookie } | { denied: '사유' } | null
+async function ssoUser(adb, request) {
+  const sid = readCookie(request, SSO_COOKIE);
+  if (!sid || sid.length > 100) return null;
+  const h = await sha256(sid);
+  const r = await adb.prepare(`SELECT s.expires_at, u.id, u.username, u.name, u.role, u.team, u.email, u.apps, u.must_change_pw, u.active
+    FROM sso_sessions s JOIN users u ON u.id = s.user_id WHERE s.sid_hash = ?`).bind(h).first();
+  if (!r || r.active !== 1) return null;
+  const left = Date.parse(r.expires_at) - Date.now();
+  if (!(left > 0) || r.must_change_pw) return null;
+  if (!String(r.apps || '').split(',').includes('task')) return { denied: `${r.name}님 계정은 Task Manager 사용 권한이 없습니다. 관리자에게 요청하세요.` };
+  let setCookie = null;
+  if (left < SSO_RENEW_BELOW * 1000) {
+    await adb.prepare('UPDATE sso_sessions SET expires_at = ? WHERE sid_hash = ?').bind(new Date(Date.now() + SSO_TTL * 1000).toISOString(), h).run();
+    setCookie = ssoCookie(sid, SSO_TTL, new URL(request.url).hostname);
+  }
+  return {
+    setCookie,
+    user: { id: r.id, username: r.username, name: r.name, email: r.email || '', team: r.team || '',
+      role: r.role === 'ADMIN' || r.role === 'CEO' ? 'admin' : 'member', must_change_pw: 0, sso: true },
+  };
+}
+async function ssoLogout(adb, request) {
+  const sid = readCookie(request, SSO_COOKIE);
+  if (sid) await adb.prepare('DELETE FROM sso_sessions WHERE sid_hash = ?').bind(await sha256(sid)).run();
+  return json({ ok: true, login: SSO_LOGIN }, 200, { 'Set-Cookie': ssoCookie('', 0, new URL(request.url).hostname) });
+}
+
 // ── 진입점 ──────────────────────────────────────────────
 export async function onRequest(context) {
   const { request, env } = context;
@@ -345,6 +383,25 @@ export async function onRequest(context) {
     if (method !== 'GET') {
       const origin = request.headers.get('Origin');
       if (origin && new URL(origin).host !== url.host) return err(403, '허용되지 않은 출처입니다');
+    }
+
+    // 통합 로그인 모드: 계정·비밀번호는 내수에서 관리
+    if (env.AUTH_DB) {
+      if (path === 'logout' && method === 'POST') return await ssoLogout(env.AUTH_DB, request);
+      if (path === 'login' || path === 'password' || path.startsWith('admin/users')) {
+        return json({ error: '통합 로그인으로 바뀌었습니다. 계정·비밀번호는 내수(naesu.brin.co.kr)에서 관리합니다', login: SSO_LOGIN }, 410);
+      }
+      const s = await ssoUser(env.AUTH_DB, request);
+      if (!s) return json({ error: '로그인이 필요합니다', login: SSO_LOGIN, sso: true }, 401);
+      if (s.denied) return json({ error: s.denied, login: SSO_LOGIN, sso: true, denied: true }, 403);
+      const user = s.user;
+      let res;
+      if (path === 'me' && method === 'GET') res = json({ user: { ...publicUser(user), sso: true } });
+      else if (path.startsWith('sheets/')) res = await proxySheets(request, env, user, path.slice('sheets/'.length), url.search);
+      else if (path.startsWith('admin/')) res = await handleAdmin(request, env, user, path.slice('admin/'.length).split('/').filter(Boolean));
+      else res = err(404, '없는 요청입니다');
+      if (s.setCookie) { res = new Response(res.body, res); res.headers.append('Set-Cookie', s.setCookie); }
+      return res;
     }
 
     if (path === 'login' && method === 'POST') return await handleLogin(request, env);
