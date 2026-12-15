@@ -2291,6 +2291,7 @@ body.light .ls-ledger-l input{color-scheme:light;}
 .srv-audit span{color:var(--tx3);font-variant-numeric:tabular-nums;flex-shrink:0;width:92px;} .srv-audit b{color:var(--tx);} .srv-audit i{color:var(--tx3);font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 @media(max-width:768px){.srv-addgrid{grid-template-columns:1fr;}}
 </style>
+<script src="/sitenav.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
@@ -2386,7 +2387,7 @@ body.light .ls-ledger-l input{color-scheme:light;}
     <button class="tab hide" id="mediaInfoTab" onclick="switchView('media')"><span class="tab-ic">📡</span><span class="tab-text">📡 매체안내</span></button>
   </nav>
   <div class="hdr-r">
-    <a class="btn btn-g" id="homeLink" href="https://home.brin.co.kr/" style="font-size:11px;padding:5px 11px;text-decoration:none" title="브릿지인사이트 통합 메인으로">🏠 메인</a>
+    <span id="siteNav"></span>
     <div class="user-info hide" id="userInfo"><span id="userEmail"></span><span class="ub" id="userBadge"></span></div>
     <div class="sync hide" id="syncWrap"><span class="dot"></span><span id="syncTime"></span></div>
     <button class="btn-ic hide" id="refBtn" onclick="manualRefresh()" title="전체 데이터 새로고침 (Ctrl+R)">↻</button>
@@ -4448,6 +4449,7 @@ function srvEnter(){
   token='server';                                   // 기존 코드의 '로그인됨' 판정용 표시값
   userEmail=String(srvUser.email||'').toLowerCase(); // 기존 팀·권한 판정은 이메일 기준 그대로
   hideLscreen();
+  renderSiteNav();
   onLoggedIn();
 }
 async function srvLogin(){
@@ -7988,6 +7990,11 @@ function getSystemTheme(){
   try{return window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';}
   catch(e){return 'dark';}
 }
+/* 사이트 이동 바(메인 | 태스크·내수·리포트·메타) — 권한 있는 사이트만, 테마 따라 색 */
+function renderSiteNav(){
+  if(!window.brinSiteNav)return;
+  brinSiteNav(document.getElementById('siteNav'),{cur:'task',apps:(srvUser&&srvUser.apps)||null,theme:document.body.classList.contains('light')?'light':'dark',compactBelow:1400});
+}
 function applyTheme(t){
   const effective=(t==='auto')?getSystemTheme():t;
   const btn=document.getElementById('themeBtn');
@@ -8001,6 +8008,7 @@ function applyTheme(t){
     btn.textContent=t==='auto'?'🖥️':(effective==='light'?'☀️':'🌙');
     btn.title='테마: '+(t==='auto'?'시스템':(effective==='light'?'라이트':'다크'));
   }
+  renderSiteNav();
 }
 function toggleTheme(){
   // 순환: dark → light → auto → dark

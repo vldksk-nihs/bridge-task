@@ -359,7 +359,8 @@ async function ssoUser(adb, request) {
   return {
     setCookie,
     user: { id: r.id, username: r.username, name: r.name, email: r.email || '', team: r.team || '',
-      role: r.role === 'ADMIN' || r.role === 'CEO' ? 'admin' : 'member', must_change_pw: 0, sso: true },
+      role: r.role === 'ADMIN' || r.role === 'CEO' ? 'admin' : 'member', must_change_pw: 0, sso: true,
+      apps: String(r.apps || '').split(',').filter(Boolean) },
   };
 }
 async function ssoLogout(adb, request) {
