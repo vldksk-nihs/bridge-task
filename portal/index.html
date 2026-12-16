@@ -11,20 +11,24 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:'Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--brown);text-decoration:none}a:hover{color:var(--ink)}
-.hero{position:relative;background:var(--sky);display:flex;flex-direction:column;align-items:center}
+/* 히어로: 일러스트를 배경처럼 아래에 깔고(잘리지 않게 높이 맞춤, 좌우는 같은 분홍), 회사 BI·문구는 그림 위 하늘 부분에 얹는다 */
+.hero{position:relative;background:#FABBB5;display:flex;flex-direction:column;align-items:center;overflow:hidden;--ih:560px;padding-bottom:calc(var(--ih) * .76)}
 .topnav{position:absolute;top:16px;right:24px;z-index:3;display:none;gap:14px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:14px}
 .topnav .who{display:flex;align-items:center;gap:8px}
 .topnav .av{width:30px;height:30px;border-radius:50%;background:var(--cream);border:2px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
 .topnav button,.topnav a.pill{font:inherit;background:var(--cream);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;color:var(--ink);cursor:pointer}
-header{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;padding:52px 24px 8px;text-align:center}
+header{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;padding:52px 24px 8px;text-align:center}
 .mark{display:flex;flex-direction:column;gap:6px}.mark i{display:block;width:52px;height:7px;border-radius:4px;background:#fff}
 .brand{font-weight:700;font-size:14px;letter-spacing:.32em;color:var(--brown)}
 h1{margin:0;font-family:Jua,'Noto Sans KR',sans-serif;font-weight:400;font-size:58px;line-height:1.15}
 .lead{margin:0;font-size:16px;color:#5A3431}
-.hero picture{display:block;width:100%;max-width:1440px}
-.hero img{display:block;width:100%;max-width:1440px;height:500px;object-fit:cover;object-position:50% 56%}
-.wave{position:absolute;left:0;bottom:-2px;width:100%;height:120px}
-main{position:relative;width:100%;max-width:1120px;margin:-110px auto 0;padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:32px}
+.hero picture{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:var(--ih);z-index:0;pointer-events:none;
+  /* 그림 가장자리(잘린 구름)를 분홍 배경으로 부드럽게 녹인다 */
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent),linear-gradient(to bottom,transparent,#000 16%);-webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent),linear-gradient(to bottom,transparent,#000 16%);mask-composite:intersect}
+.hero img{display:block;height:100%;width:auto;max-width:none}
+.wave{position:absolute;left:0;bottom:-2px;width:100%;height:120px;z-index:1}
+main{position:relative;z-index:3;width:100%;max-width:1120px;margin:-110px auto 0;padding:0 20px;display:flex;flex-direction:column;align-items:center;gap:32px}
 .cards{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
 .card{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--cream);border:3px solid var(--ink);border-radius:28px;padding:22px 18px 24px;color:var(--ink);box-shadow:0 6px 0 var(--ink);transition:transform .15s ease,box-shadow .15s ease}
 a.card:hover{transform:translateY(-4px);box-shadow:0 10px 0 var(--ink);color:var(--ink)}
@@ -46,12 +50,13 @@ input:focus{outline:3px solid var(--btn);outline-offset:1px}
 .msg{display:none;font-size:13.5px;font-weight:700;color:#B3261E;text-align:center}
 .msg.ok{color:#2F7A34}
 footer{padding:56px 0 24px;text-align:center;font-size:12px;letter-spacing:.14em;color:#8A6460;font-weight:700}
-@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero img{height:380px}main{margin-top:-80px}}
-@media(max-width:560px){.cards{grid-template-columns:1fr}h1{font-size:42px}.hero img{height:260px}.topnav{position:static;padding:12px 16px 0;justify-content:center}.btn{flex:1 1 100%}}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{--ih:440px}main{margin-top:-80px}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}h1{font-size:42px}.hero{--ih:320px}.topnav{position:static;padding:12px 16px 0;justify-content:center}.btn{flex:1 1 100%}}
 
 /* ── 브릿지인사이트 업무진행 현황 (대표·관리자) ── */
-body.dash-on .hero img{height:250px;object-position:50% 62%}
-body.dash-on header{padding-top:40px}
+body.dash-on .hero{--ih:420px}
+body.dash-on .wave{height:90px}
+body.dash-on header{padding-top:36px}
 body.dash-on h1{font-size:46px}
 body.dash-on main{margin-top:-70px}
 body.dash-on .cards{gap:18px}
@@ -114,7 +119,7 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
 .dnote{font-size:11.5px;line-height:1.6}
 .derr{color:#B3261E;font-size:13px;font-weight:700}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dgrid{grid-template-columns:1fr}}
-@media(max-width:560px){.kpis{grid-template-columns:1fr}.dhead .t{font-size:22px}body.dash-on .card .nm{font-size:16px}}
+@media(max-width:560px){body.dash-on .hero{--ih:300px}main,body.dash-on main{margin-top:-40px}.kpis{grid-template-columns:1fr}.dhead .t{font-size:22px}body.dash-on .card .nm{font-size:16px}}
 </style>
 </head>
 <body>
