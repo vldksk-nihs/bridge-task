@@ -169,13 +169,13 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
 
   <section class="dash" id="dash" aria-label="브릿지인사이트 업무진행 현황">
     <div class="dbar" id="dbar" role="button" tabindex="0" aria-expanded="false" aria-controls="dbody">
-      <span class="jua" style="font-family:Jua,'Noto Sans KR',sans-serif;font-size:20px">📊 브릿지인사이트 업무진행 현황</span>
-      <span class="muted" style="font-size:12.5px">대표·관리자에게만 보입니다</span>
+      <span style="font-family:Jua,'Noto Sans KR',sans-serif;font-size:20px" id="dBarTitle">📊 브릿지인사이트 업무진행 현황</span>
+      <span class="muted" style="font-size:12.5px" id="dBarNote">대표·관리자에게만 보입니다</span>
       <span class="dpill" style="margin-left:auto">펼치기 ▾</span>
     </div>
     <div class="dbody" id="dbody">
       <div class="dhead">
-        <span class="t">📊 브릿지인사이트 업무진행 현황</span>
+        <span class="t" id="dTitle">📊 브릿지인사이트 업무진행 현황</span>
         <span class="muted" style="font-size:13px" id="dAsof"></span>
         <span class="muted" style="margin-left:auto;font-size:12px" id="dSrc"></span>
         <button type="button" class="dpill" id="dRefresh">↻ 새로고침</button>
@@ -193,10 +193,10 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
         </div>
         <div class="dside">
           <div class="box"><div class="h2">연차 · 부재</div><div class="lv" id="dLeave"></div></div>
-          <div class="box"><div class="h2">키워드 잔액 부족 <span class="muted">3만원 미만</span></div><div class="lv" id="dBal"></div></div>
+          <div class="box"><div class="h2">키워드 잔액 부족 <span class="muted">3만원 미만 · 최근 5일 잔액 변동 없는 계정 제외</span></div><div class="lv" id="dBal"></div></div>
         </div>
       </div>
-      <div class="box"><div class="h2">팀별 비교 <span class="muted">팀을 누르면 PJT 목록이 그 팀만 보입니다</span></div><div class="tw"><table id="dTeam"></table></div></div>
+      <div class="box"><div class="h2"><span id="dTeamTitle">팀별 비교</span> <span class="muted" id="dTeamHint">팀을 누르면 PJT 목록이 그 팀만 보입니다</span></div><div class="tw"><table id="dTeam"></table></div></div>
       <div class="muted dnote">집행액 = 실집행금액(VAT 별도), 실집행금액이 없으면 예산(견적)으로 대체해 합산하고 건수를 함께 표시 · 이번 달과 겹치는 기간만큼 일할 계산 · 중단·대기 건 제외 · 내수는 내수 사이트 차수 기준(집행 시작월, 없으면 세금계산서 발행월로 월 구분 · PJT 목록은 누적) · 미발행은 내수 사이트 기준 · DA/SA는 운영매체 이름으로 구분(브랜드검색·파워링크·키워드·검색 = SA, 문자·카페·바이럴·이벤트·메시지 등 = 기타) · 거래명세서 행 제외 · 평일 오전 8시 기준으로 새로 집계합니다</div>
     </div>
   </section>
@@ -281,7 +281,8 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
 
 
   // ── 브릿지인사이트 업무진행 현황 (대표: 항상 펼침, 관리자: 접어서 시작) ──
-  const NAESU = 'https://naesu.brin.co.kr/';
+  const NAESU = 'https://naesu.brin.co.kr/', TASK = 'https://task.brin.co.kr/';
+  const isMgr = () => !!me && (me.role === 'CEO' || me.role === 'ADMIN');
   const dash = { data: null, view: 'all', team: null, showAll: false, loaded: false };
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const won = (n) => '₩' + Math.round(n || 0).toLocaleString('ko-KR');
@@ -367,9 +368,9 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     const L = d.leave, who = (x) => `${esc(x.name)}${x.team ? ` (${esc(x.team)})` : ''} ${x.kind}`;
     $('dLeave').innerHTML = `<div class="sub">오늘</div><div class="sep">${L.today.length ? L.today.map(who).join('<br>') : '<span class="muted">부재 없음</span>'}</div>
       <div class="sub" style="margin-top:10px">이번 주</div><div>${L.week.length ? L.week.map((x) => `${ymdLabel(x.date)} ${who(x)}`).join('<br>') : '<span class="muted">예정 없음</span>'}</div>
-      <a href="https://task.brin.co.kr/" style="display:inline-block;font-size:12px;margin-top:10px;color:var(--btn)">연차 달력 보기 →</a>`;
+      <a href="${isMgr() ? TASK + '#leave-summary' : TASK + '#leave-calendar'}" style="display:inline-block;font-size:12px;margin-top:10px;color:var(--btn)">${isMgr() ? '개인별 연차 보기 →' : '연차 달력 보기 →'}</a>`;
     $('dBal').innerHTML = d.balances.length ? d.balances.map((b) => `${esc(b.id)} <b>${won(b.balance)}</b> <span class="badge ${b.level === '충전 필요' ? 'b-hot' : 'b-warn'}">${b.level}</span>`).join('<br>')
-      + '<br><a href="https://meta.brin.co.kr/" style="font-size:12px;color:var(--btn)">키워드 리포트에서 보기 →</a>' : '<span class="muted">모든 계정 3만원 이상</span>';
+      + `<br><a href="${TASK}#keyword-naver" style="font-size:12px;color:var(--btn)">태스크 매니저 네이버 키워드에서 보기 →</a>` : '<span class="muted">해당 계정 없음</span>';
 
     const rows = d.teams.map((x) => `<tr class="click" data-team="${esc(x.team)}"><td><b>${esc(x.team)}</b></td><td class="n">${x.live}</td><td class="n">${x.da}</td><td class="n">${x.sa}</td><td class="n">${won(x.month)}</td><td class="n">${won(x.naesu)} (${pct(x.naesu, x.billing)})</td><td class="n">${won(x.prevNaesu)} (${pct(x.prevNaesu, x.prevBilling)})</td><td class="n">${x.unissuedCnt ? `${x.unissuedCnt}건 ${wonM(x.unissuedAmt)}` : '—'}</td><td class="n">${x.endsThisWeek}</td><td>${x.away.length ? x.away.map(esc).join(', ') : '—'}</td></tr>`).join('');
     const S = (f) => d.teams.reduce((s, x) => s + (f(x) || 0), 0);
@@ -378,12 +379,21 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     renderPjt();
   }
   function setupDash() {
-    const on = !!me && !me.mustChangePw && (me.role === 'CEO' || me.role === 'ADMIN');
+    // 대표: 항상 펼침 · 관리자: 접어서 시작 · 팀원(팀 지정된 계정): 자기 팀만, 펼쳐서 시작(접기 가능)
+    const team = me && (String(me.team || '').match(/([123])\s*팀/) || [])[1];
+    const on = !!me && !me.mustChangePw && (isMgr() || !!team);
     document.body.classList.toggle('dash-on', on);
     if (!on) return;
     const isCeo = me.role === 'CEO';
+    const label = isMgr() ? '📊 브릿지인사이트 업무진행 현황' : `📊 ${team}팀 업무진행 현황`;
+    $('dTitle').textContent = label; $('dBarTitle').textContent = label;
+    $('dBarNote').textContent = isMgr() ? '대표·관리자에게만 보입니다' : `${team}팀 데이터만 보입니다`;
+    $('dTeamTitle').textContent = isMgr() ? '팀별 비교' : '팀 요약';
+    $('dTeamHint').style.display = isMgr() ? '' : 'none';
+    document.querySelector('.seg').style.display = isMgr() ? '' : 'none';
     $('dFold').style.display = isCeo ? 'none' : '';
-    let open = isCeo; if (!isCeo) { try { open = localStorage.getItem('brinDashOpen') === '1'; } catch {} }
+    let open = isCeo;
+    if (!isCeo) { try { const v = localStorage.getItem('brinDashOpen'); open = v == null ? !isMgr() : v === '1'; } catch { open = !isMgr(); } }
     dashFold(!open);
   }
   $('dbar').addEventListener('click', () => dashFold(false));
@@ -399,7 +409,7 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     const g = e.target.closest('tr[data-grp]');
     if (g) { const s = dash.closed || (dash.closed = new Set()); s.has(g.dataset.grp) ? s.delete(g.dataset.grp) : s.add(g.dataset.grp); renderPjt(); return; }
     const tr = e.target.closest('tr[data-pid]'); if (!tr) return;
-    location.href = tr.dataset.pid ? `${NAESU}#/projects/${tr.dataset.pid}` : 'https://task.brin.co.kr/';
+    location.href = tr.dataset.pid ? `${NAESU}#/projects/${tr.dataset.pid}` : TASK + '#gantt';
   });
   $('dTeam').addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-team]'); if (!tr) return;

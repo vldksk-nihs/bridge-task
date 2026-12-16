@@ -55,9 +55,13 @@ test('연차: 오늘 · 이번 주, 반차 구분, 팀 매칭', () => {
   assert.deepEqual(r.week.map((x) => `${x.date}/${x.kind}`), ['2026-12-17/반차', '2026-12-18/연차']); // 12/21은 다음 주
 });
 
-test('키워드 잔액: 3만원 미만만, 낮은 순', () => {
-  const v = [['계정ID', 'CUSTOMER_ID', '플랫폼', '잔액(원)'], ['a', '1', 'n', '₩25,446'], ['b', '2', 'n', '₩80,605'], ['c', '3', 'n', 5000]];
-  assert.deepEqual(parseBalances(v).map((x) => `${x.id}:${x.level}`), ['c:충전 필요', 'a:잔액 부족']);
+test('키워드 잔액: 3만원 미만, 최근 5일 변동 없는 계정 제외, 낮은 순', () => {
+  const v = [['계정ID', 'CUSTOMER_ID', '플랫폼', '잔액(원)', '갱신', '상태', '잔액변동일'],
+    ['a', '1', 'n', '₩25,446', '', '', '2026-12-12 8:25:47'],   // 4일 전 변동 → 남김
+    ['b', '2', 'n', '₩80,605', '', '', '2026-12-16 8:25:46'],   // 3만원 이상
+    ['c', '3', 'n', 5000, '', '', ''],                           // 변동일 없음 → 남김
+    ['d', '4', 'n', '₩12,000', '', '', '2026-09-09 8:25:47']];  // 오래 그대로 → 제외
+  assert.deepEqual(parseBalances(v, TODAY).map((x) => `${x.id}:${x.level}`), ['c:충전 필요', 'a:잔액 부족']);
 });
 
 // ── 내수 D1 흉내 ──
@@ -93,13 +97,14 @@ test('내수: 이번 달·전월(집행 시작월 → 발행월), 미발행, PJT
   assert.equal(n.byProject.get('경희사이버대학교').billing, 16000000); // PJT는 누적
 });
 
-test('/api/dash: 로그인 필요, 팀 계정 403, 대표 계정은 집계 + 8시 스냅샷 저장', async () => {
+test('/api/dash: 로그인 필요, 팀 미지정 403, 팀원은 자기 팀만, 대표 계정은 집계 + 8시 스냅샷 저장', async () => {
   const db = d1();
   const sha = async (s) => [...new Uint8Array(await webcrypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((x) => x.toString(16).padStart(2, '0')).join('');
   const exp = new Date(Date.now() + 3600e3).toISOString();
-  db.raw.exec(`INSERT INTO users (id,username,name,role,team) VALUES (1,'ceo','대표','CEO',NULL),(2,'t','팀원','TEAM','1팀'),(3,'hs','한신','ADMIN','1팀')`);
+  db.raw.exec(`INSERT INTO users (id,username,name,role,team) VALUES (1,'ceo','대표','CEO',NULL),(2,'t','팀원','TEAM','1팀'),(3,'hs','한신','ADMIN','1팀'),(4,'nt','무소속','TEAM',NULL)`);
   db.raw.prepare('INSERT INTO sso_sessions VALUES (?,?,?,?)').run(await sha('sidceo'), 1, exp, '');
   db.raw.prepare('INSERT INTO sso_sessions VALUES (?,?,?,?)').run(await sha('sidteam'), 2, exp, '');
+  db.raw.prepare('INSERT INTO sso_sessions VALUES (?,?,?,?)').run(await sha('sidnoteam'), 4, exp, '');
 
   const kp = await webcrypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   const der = Buffer.from(await webcrypto.subtle.exportKey('pkcs8', kp.privateKey)).toString('base64');
@@ -115,7 +120,7 @@ test('/api/dash: 로그인 필요, 팀 계정 403, 대표 계정은 집계 + 8�
   try {
     const call = (cookie, q = '') => onRequest({ env, request: new Request('https://home.brin.co.kr/api/dash' + q, { headers: cookie ? { cookie } : {} }) });
     assert.equal((await call()).status, 401);
-    assert.equal((await call('brin_sso=sidteam')).status, 403);
+    assert.equal((await call('brin_sso=sidnoteam')).status, 403);
     const r = await call('brin_sso=sidceo');
     assert.equal(r.status, 200);
     const d = await r.json();
@@ -131,5 +136,12 @@ test('/api/dash: 로그인 필요, 팀 계정 403, 대표 계정은 집계 + 8�
     // 새로고침은 다시 계산
     const d3 = await (await call('brin_sso=sidceo', '?fresh=1')).json();
     assert.equal(d3.cached, false); assert.equal(sheetCalls, 2);
+    // 팀원(1팀)은 1팀 PJT·1팀 줄만
+    const dt = await (await call('brin_sso=sidteam')).json();
+    assert.equal(dt.scope, '1팀');
+    assert.ok(dt.projects.length > 0 && dt.projects.every((p) => p.team === '1팀'));
+    assert.deepEqual(dt.teams.map((x) => x.team), ['1팀']);
+    assert.equal(dt.kpi.livePjt, dt.projects.filter((p) => p.live).length);
+    assert.equal(dt.kpi.unissuedCnt, 1); assert.equal(dt.kpi.naesu, 1500000);
   } finally { globalThis.fetch = realFetch; }
 });

@@ -14,7 +14,7 @@
  *  - 미발행: 내수 사이트 기준(차수의 세금계산서 발행 여부), 지연 경고 없음
  *  - 평일 오전 8시 기준값: 8시 이후 첫 조회 때 만들어 저장(D1), [새로고침]은 지금 값으로 다시 만들어 저장
  */
-const DASH_V = 2; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
+const DASH_V = 3; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
 const SHEET_ID = '1uvGVbhN6-OaS1EFS231LFHMyq6OTlE1K67nSJetw4Gw';
 const DAY = 86400000;
 const enc = new TextEncoder();
@@ -214,14 +214,20 @@ export function parseLeave(values, today, teamByName) {
   return { today: todayList, week: weekList };
 }
 
-// ── 4) 키워드 잔액 (Task와 같은 기준: 3만원 미만 부족, 1만원 미만 충전 필요) ──────────────────────────────────
-export function parseBalances(values) {
+// ── 4) 키워드 잔액 (Task와 같은 기준: 3만원 미만 부족, 1만원 미만 충전 필요) ──
+//    G열 '잔액변동일'이 최근 5일(오늘 포함 이전 5일) 안에 없는 계정은 쓰지 않는 계정으로 보고 뺀다. 변동일이 비어 있으면 남긴다
+const STALE_DAYS = 5;
+export function parseBalances(values, today) {
   const out = [];
+  const since = addDays(today, -STALE_DAYS);
   for (let i = 1; i < values.length; i++) {
     const r = values[i] || [];
     if (!r[0]) continue;
     const bal = money(r[3]);
-    if (bal < 30000) out.push({ id: String(r[0]), balance: bal, level: bal < 10000 ? '충전 필요' : '잔액 부족', updated: String(r[4] || '') });
+    if (bal >= 30000) continue;
+    const changed = toYmd(r[6]);
+    if (changed && changed < since) continue;
+    out.push({ id: String(r[0]), balance: bal, level: bal < 10000 ? '충전 필요' : '잔액 부족', changed });
   }
   return out.sort((a, b) => a.balance - b.balance);
 }
@@ -240,7 +246,7 @@ export async function buildDash(env) {
 
   const sched = scheduleStats(parseSchedule(sheets[0], today), today);
   const leave = parseLeave(sheets[1], today, teamByName);
-  const balances = parseBalances(sheets[2]);
+  const balances = parseBalances(sheets[2], today);
   const ts = (v) => {
     if (typeof v === 'number') return new Date(Date.UTC(1899, 11, 30) + v * DAY).toISOString().slice(0, 16).replace('T', ' ');
     const m = String(v || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})/);
@@ -252,7 +258,8 @@ export async function buildDash(env) {
     const n = findProject(nae.byProject, p.name);
     return { ...p, naesu: n ? n.naesu : null, naesuBilling: n ? n.billing : 0, unissuedCnt: n ? n.unissuedCnt : 0, unissuedAmt: n ? n.unissuedAmt : 0, naesuPid: n ? n.pid : null };
   });
-  const issue = (p) => (p.live && p.dday != null && p.dday <= 3 ? 3 : 0) + (p.unissuedCnt ? 2 : 0) + (p.startsToday ? 1 : 0);
+  // 정렬: 종료 임박(D-3 이내) > 오늘 시작 → 진행 중 → 종료 가까운 순 → 이번 달 집행액 큰 순 (미발행은 정렬에 쓰지 않음)
+  const issue = (p) => (p.live && p.dday != null && p.dday <= 3 ? 2 : 0) + (p.startsToday ? 1 : 0);
   projects.sort((a, b) => issue(b) - issue(a) || (b.live - a.live) || (a.dday ?? 999) - (b.dday ?? 999) || b.month - a.month);
 
   const liveP = projects.filter((p) => p.live);
@@ -262,7 +269,7 @@ export async function buildDash(env) {
     const z = { billing: 0, naesu: 0, rounds: 0, est: 0 };
     const n = nae.byTeam[t] || { cur: z, prev: z, unissuedCnt: 0, unissuedAmt: 0 };
     return { team: t, live: lp.length, da: sum(lp, (p) => p.da), sa: sum(lp, (p) => p.sa), etc: sum(lp, (p) => p.etc), month: sum(ps, (p) => p.month),
-      naesu: n.cur.naesu, billing: n.cur.billing, prevNaesu: n.prev.naesu, prevBilling: n.prev.billing,
+      naesu: n.cur.naesu, billing: n.cur.billing, naesuRounds: n.cur.rounds, naesuEst: n.cur.est, prevNaesu: n.prev.naesu, prevBilling: n.prev.billing,
       unissuedCnt: n.unissuedCnt, unissuedAmt: n.unissuedAmt, endsThisWeek: sum(lp, (p) => p.endsThisWeek ? 1 : 0),
       away: leave.today.filter((x) => x.team === t).map((x) => `${x.name} ${x.kind}`) };
   };
@@ -316,4 +323,23 @@ export async function getDash(env, { fresh = false } = {}) {
     db.prepare('DELETE FROM home_dash_snapshots WHERE id NOT IN (SELECT id FROM home_dash_snapshots ORDER BY id DESC LIMIT 30)'),
   ]);
   return { ...data, cached: false };
+}
+
+// ── 팀원용: 자기 팀 데이터만 ─────────────────────────
+export function forTeam(d, team) {
+  const projects = d.projects.filter((p) => p.team === team);
+  const teams = d.teams.filter((x) => x.team === team);
+  const t = teams[0] || { naesu: 0, billing: 0, naesuRounds: 0, naesuEst: 0, prevNaesu: 0, prevBilling: 0, unissuedCnt: 0, unissuedAmt: 0 };
+  const live = projects.filter((p) => p.live);
+  const sum = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+  return {
+    ...d, scope: team, projects, teams,
+    kpi: {
+      ...d.kpi,
+      livePjt: live.length, da: sum(live, (p) => p.da), sa: sum(live, (p) => p.sa), etc: sum(live, (p) => p.etc),
+      month: sum(projects, (p) => p.month), subst: sum(projects, (p) => p.subst), missing: sum(projects, (p) => p.missing),
+      naesu: t.naesu, billing: t.billing, naesuRounds: t.naesuRounds, naesuEst: t.naesuEst, prevNaesu: t.prevNaesu, prevBilling: t.prevBilling, unissuedCnt: t.unissuedCnt, unissuedAmt: t.unissuedAmt,
+    },
+    leave: { today: d.leave.today.filter((x) => x.team === team), week: d.leave.week.filter((x) => x.team === team) },
+  };
 }

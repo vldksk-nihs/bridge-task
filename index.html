@@ -4726,7 +4726,14 @@ function onLoggedIn(){
     syncViewHeights();
     // 로그인 후 이전 탭 복원 (URL 해시 기반)
     const savedHash=location.hash.slice(1);
-    if(['gantt','budget','leave','keyword','media','gif','imgresize'].includes(savedHash)){
+    // 통합 메인에서 들어오는 바로가기: #leave-summary(연차소진현황, 관리자만 · 아니면 달력) / #leave-calendar / #keyword-naver / #keyword-zigbang
+    const deep=savedHash.match(/^(leave|keyword)-(summary|calendar|naver|zigbang)$/);
+    if(deep){
+      if(deep[1]==='leave'){
+        const sumEl=document.getElementById('sbn-leave-summary');
+        sbGoLeave(deep[2]==='summary'&&sumEl&&!sumEl.classList.contains('hide')?'summary':'calendar');
+      } else sbGoKeyword(deep[2]);
+    } else if(['gantt','budget','leave','keyword','media','gif','imgresize'].includes(savedHash)){
       switchView(savedHash);
     } else {
       switchView('home');   // 기본 화면: 오늘
