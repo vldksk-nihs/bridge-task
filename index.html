@@ -6239,6 +6239,7 @@ function parseZbBrin(values){
 function parseZbZb(values){
   zbZbContracts=[];zbZbDetails=[];
   if(!values||values.length<2)return;
+  if(parseZbZbV2(values))return; // 직방 새 양식(2026-12~): '계약 캠페인명' 헤더
   // 헤더 행 자동 감지 ('타이틀' 또는 '상품제목')
   let contractHdr=-1,detailHdr=-1;
   for(let i=0;i<values.length;i++){
@@ -6283,6 +6284,62 @@ function parseZbZb(values){
       });
     }
   }
+}
+
+// 직방 새 양식 (2026-12~ 직방 공유 시트 '[직방]_선계약사용내역')
+//  ▼ 계약금액 소진내역: 계약 캠페인명|계약일|세금계산서 발행일|정산일|계약금액|소진금액|잔여금액
+//  ▼ 상품 집행내역:     계약 캠페인명|상품제목|광고 시작일|광고 종료일|광고 지면|판매 단가|판매 수량|판매 금액|진행 현황
+// 두 표 모두 첫 열 머리가 '계약 캠페인명'이라 둘째 열('계약일'/'상품제목')로 구분한다. 처리했으면 true.
+function parseZbZbV2(values){
+  const cell=(r,i)=>String((r&&r[i])||'').trim();
+  let contractHdr=-1,detailHdr=-1;
+  values.forEach((r,i)=>{
+    if(cell(r,0)!=='계약 캠페인명')return;
+    if(cell(r,1)==='계약일'&&contractHdr<0)contractHdr=i;
+    if(cell(r,1)==='상품제목'&&detailHdr<0)detailHdr=i;
+  });
+  if(contractHdr<0&&detailHdr<0)return false;
+  const isMarker=r=>/^▼/.test(cell(r,0));
+  const sectionEnd=start=>{
+    for(let i=start+1;i<values.length;i++){ if(isMarker(values[i])||cell(values[i],0)==='계약 캠페인명')return i; }
+    return values.length;
+  };
+  if(contractHdr>=0){
+    const list=[];
+    for(let i=contractHdr+1;i<sectionEnd(contractHdr);i++){
+      const r=values[i];
+      const title=cell(r,0);
+      if(!title||title==='합계'||title==='소계'||title==='총계')continue;
+      const supply=parseMoney(r[4]);
+      if(supply<=0)continue;
+      const used=parseMoney(r[5]);
+      const remain=r[6]===''||r[6]==null?Math.max(0,supply-used):parseMoney(r[6]);
+      list.push({
+        title,origDate:cell(r,1),sdate:cell(r,1),edate:'',
+        invoiceDate:cell(r,2),payDue:'',payDate:cell(r,3),
+        supply,used,remain,company:'',
+        isDone:remain===0||used>=supply,
+        pct:Math.min(100,Math.round(used/supply*100)),
+      });
+    }
+    // 직방 시트는 최신 계약이 위 → 계약일 오래된 순으로 '1차, 2차…' 번호
+    list.sort((a,b)=>(normDateStr(a.origDate)||'').localeCompare(normDateStr(b.origDate)||''));
+    list.forEach((c,k)=>{c.num=k+1;zbZbContracts.push(c);});
+  }
+  if(detailHdr>=0){
+    for(let i=detailHdr+1;i<sectionEnd(detailHdr);i++){
+      const r=values[i];
+      if(!cell(r,0)&&!cell(r,1))continue;
+      zbZbDetails.push({
+        product:cell(r,1),contract:cell(r,0),
+        origDate:'',sdate:cell(r,2),edate:cell(r,3),
+        surface:cell(r,4),unitPrice:parseMoney(r[5]),
+        qty:cell(r,6),amount:parseMoney(r[7]),company:'',status:cell(r,8),
+        _matched:false,
+      });
+    }
+  }
+  return true;
 }
 
 // ── 날짜/매칭 유틸 ──────────────────────────
@@ -6544,7 +6601,7 @@ function renderZigbang(){
       <div class="zb-sum-card">
         <span class="zb-sum-lbl">직방 잔여금액</span>
         <span class="zb-sum-val ${zbRemain<0?'warn-val':''}">${fmtMoney(zbRemain)}</span>
-        <span class="zb-sum-sub">직방 시트 J열 기준</span>
+        <span class="zb-sum-sub">직방 시트 잔여금액 기준</span>
       </div>
       <div class="zb-sum-card">
         <span class="zb-sum-lbl">브릿지 누적사용</span>
@@ -6554,7 +6611,7 @@ function renderZigbang(){
       <div class="zb-sum-card">
         <span class="zb-sum-lbl">직방 누적사용</span>
         <span class="zb-sum-val">${fmtMoney(zbCumul)}</span>
-        <span class="zb-sum-sub">직방 시트 I열 기준</span>
+        <span class="zb-sum-sub">직방 시트 소진금액 기준</span>
       </div>
       <div class="zb-sum-card">
         <span class="zb-sum-lbl">총 계약금액</span>
