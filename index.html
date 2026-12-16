@@ -4727,12 +4727,8 @@ function onLoggedIn(){
     // 로그인 후 이전 탭 복원 (URL 해시 기반)
     const savedHash=location.hash.slice(1);
     // 통합 메인에서 들어오는 바로가기: #leave-summary(연차소진현황, 관리자만 · 아니면 달력) / #leave-calendar / #keyword-naver / #keyword-zigbang
-    const deep=savedHash.match(/^(leave|keyword)-(summary|calendar|naver|zigbang)$/);
-    if(deep){
-      if(deep[1]==='leave'){
-        const sumEl=document.getElementById('sbn-leave-summary');
-        sbGoLeave(deep[2]==='summary'&&sumEl&&!sumEl.classList.contains('hide')?'summary':'calendar');
-      } else sbGoKeyword(deep[2]);
+    if(applyDeepHash(savedHash)){
+      /* 바로가기 처리됨 */
     } else if(['gantt','budget','leave','keyword','media','gif','imgresize'].includes(savedHash)){
       switchView(savedHash);
     } else {
@@ -8867,6 +8863,18 @@ function johabBadge(media,johabType){
 /* ═══════════════════════════════════════
    TAB SWITCH
 ═══════════════════════════════════════ */
+// 통합 메인 바로가기 해시 처리 (첫 로드 + 이미 열린 탭에서 해시만 바뀔 때)
+function applyDeepHash(h){
+  const deep=String(h||'').match(/^(leave|keyword)-(summary|calendar|naver|zigbang)$/);
+  if(!deep)return false;
+  if(deep[1]==='leave'){
+    const sumEl=document.getElementById('sbn-leave-summary');
+    sbGoLeave(deep[2]==='summary'&&sumEl&&!sumEl.classList.contains('hide')?'summary':'calendar');
+  } else sbGoKeyword(deep[2]);
+  return true;
+}
+window.addEventListener('hashchange',()=>{ if(token) applyDeepHash(location.hash.slice(1)); });
+
 function switchTab(tab){
   document.querySelectorAll('.sms-tab-panel').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.sms-tab-btn').forEach(b=>b.classList.remove('active'));
