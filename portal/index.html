@@ -96,13 +96,14 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
 .dash th{text-align:left;font-weight:700;color:#8A6460;font-size:12px;padding:8px 10px;border-bottom:2px solid #F0E4DA;white-space:nowrap}
 .dash td{padding:9px 10px;border-bottom:1px solid #F5ECE4;white-space:nowrap}
 .dash td.n,.dash th.n{text-align:right;font-variant-numeric:tabular-nums}
-.dash td.pj{white-space:normal;min-width:170px}
-.dash td.is{white-space:normal;min-width:90px}
+.dash td.pj{white-space:normal;min-width:150px}
+.dash td .nt{font-size:11px;color:#8A6460}
+.dash td.is{white-space:normal;min-width:84px;line-height:1.7}
 .dash tr.grp td{background:var(--cream);cursor:pointer}
 .dash tr.tot td{font-weight:700;background:var(--cream)}
 .dash tr.click{cursor:pointer}.dash tr.click:hover td{background:#FFFBF5}
 .dash tr.sel td{background:#FFF1E0}
-.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:3px}
+.badge{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-right:3px}
 .b-da{background:#E3EFFB;color:#2F6FB5}.b-sa{background:#E7F5DE;color:#2F7A34}.b-etc{background:#F2ECE8;color:#7A5A54}
 .b-hot{background:#FDE7E4;color:#C2372E}.b-warn{background:#FFF2D6;color:#9A5B00}
 .lv{font-size:13px;line-height:1.75}
@@ -316,7 +317,7 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
   const media = (p) => (p.da ? `<span class="badge b-da">DA ${p.da}</span>` : '') + (p.sa ? `<span class="badge b-sa">SA ${p.sa}</span>` : '') + (p.etc ? `<span class="badge b-etc">기타 ${p.etc}</span>` : '') || '<span class="muted">—</span>';
   const pjtRow = (p, indent) => `<tr class="click" data-pid="${p.naesuPid || ''}" title="${p.naesuPid ? '내수 정산의 이 PJT 화면으로' : '태스크 매니저로'}">
     ${indent ? '' : `<td>${esc(p.team)}</td>`}<td class="pj"${indent ? ' colspan="2" style="padding-left:24px"' : ''}><b>${esc(p.name)}</b></td><td>${media(p)}</td>
-    <td class="n">${p.month ? won(p.month) : '—'}${p.subst ? ` <span class="muted" title="실집행금액이 없어 예산으로 대체한 건">(예산 ${p.subst})</span>` : ''}</td>
+    <td class="n">${p.month ? won(p.month) : '—'}${p.subst ? `<div class="nt" title="실집행금액이 없어 예산으로 대체한 건">예산 대체 ${p.subst}건</div>` : ''}</td>
     <td class="n">${p.naesu != null ? won(p.naesu) : '<span class="muted">—</span>'}</td>
     <td class="n">${p.unissuedCnt ? `${p.unissuedCnt}건 ${wonM(p.unissuedAmt)}` : '—'}</td>
     <td class="n">${p.live && p.dday != null ? (p.dday === 0 ? '오늘' : 'D-' + p.dday) : '<span class="muted">진행 끝</span>'}</td><td class="is">${issues(p)}</td></tr>`;
