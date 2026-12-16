@@ -4,6 +4,8 @@
  *  - 비밀번호 PBKDF2-SHA256 ('pbkdf2_sha256$<iter>$<hex>', salt hex16), 5회 실패 → 10분 잠금
  *  - 세션 쿠키 brin_sso (Domain=brin.co.kr, 7일), DB에는 SHA-256만
  */
+import { getDash } from '../_lib/dash.js';
+
 const COOKIE = 'brin_sso', DOMAIN = 'brin.co.kr', TTL = 7 * 24 * 3600;
 const MAX_FAILS = 5, LOCK_MIN = 10, ITER = 50000;
 const enc = new TextEncoder();
@@ -69,6 +71,14 @@ export async function onRequest({ request, env }) {
     if (path === 'me' && method === 'GET') {
       const s = await session(db, request);
       return s ? json({ user: publicUser(s.u) }) : err(401, '로그인이 필요합니다');
+    }
+
+    // 브릿지인사이트 업무진행 현황 — 대표(CEO)·관리자(ADMIN)만. ?fresh=1 = 지금 값으로 다시 계산
+    if (path === 'dash' && method === 'GET') {
+      const s = await session(db, request);
+      if (!s) return err(401, '로그인이 필요합니다');
+      if (s.u.role !== 'CEO' && s.u.role !== 'ADMIN') return err(403, '대표·관리자만 볼 수 있습니다');
+      return json(await getDash(env, { fresh: url.searchParams.get('fresh') === '1' }));
     }
 
     if (path === 'login' && method === 'POST') {
