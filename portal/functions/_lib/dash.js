@@ -14,6 +14,7 @@
  *  - 미발행: 내수 사이트 기준(차수의 세금계산서 발행 여부), 지연 경고 없음
  *  - 평일 오전 8시 기준값: 8시 이후 첫 조회 때 만들어 저장(D1), [새로고침]은 지금 값으로 다시 만들어 저장
  */
+const DASH_V = 2; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
 const SHEET_ID = '1uvGVbhN6-OaS1EFS231LFHMyq6OTlE1K67nSJetw4Gw';
 const DAY = 86400000;
 const enc = new TextEncoder();
@@ -269,7 +270,7 @@ export async function buildDash(env) {
   if (projects.some((p) => p.team === '미분류')) teams.push(teamRow('미분류'));
 
   return {
-    takenAt: new Date().toISOString(), today,
+    v: DASH_V, takenAt: new Date().toISOString(), today,
     kpi: {
       livePjt: liveP.length,
       da: sum(liveP, (p) => p.da), sa: sum(liveP, (p) => p.sa), etc: sum(liveP, (p) => p.etc),
@@ -304,7 +305,10 @@ export async function getDash(env, { fresh = false } = {}) {
   await ensureTable(db);
   if (!fresh) {
     const row = await db.prepare('SELECT taken_at, data FROM home_dash_snapshots ORDER BY id DESC LIMIT 1').first();
-    if (row && Date.parse(row.taken_at) >= lastBaseline()) return { ...JSON.parse(row.data), cached: true };
+    if (row && Date.parse(row.taken_at) >= lastBaseline()) {
+      const d = JSON.parse(row.data);
+      if (d.v === DASH_V) return { ...d, cached: true };
+    }
   }
   const data = await buildDash(env);
   await db.batch([
