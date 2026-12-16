@@ -14,7 +14,7 @@
  *  - 미발행: 내수 사이트 기준(차수의 세금계산서 발행 여부), 지연 경고 없음
  *  - 평일 오전 8시 기준값: 8시 이후 첫 조회 때 만들어 저장(D1), [새로고침]은 지금 값으로 다시 만들어 저장
  */
-const DASH_V = 3; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
+const DASH_V = 4; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
 const SHEET_ID = '1uvGVbhN6-OaS1EFS231LFHMyq6OTlE1K67nSJetw4Gw';
 const DAY = 86400000;
 const enc = new TextEncoder();
@@ -72,8 +72,8 @@ const money = (v) => (typeof v === 'number' ? Math.round(v) : parseInt(String(v 
 export function mediaType(m) {
   const s = String(m || '');
   if (/브랜드\s*검색|파워\s*링크|키워드|검색|(^|[^A-Z])SA([^A-Z]|$)|SEM/i.test(s)) return 'SA';
-  // 문자·카페·바이럴·이벤트·메시지, 그리고 광고가 아닌 호스팅·도메인·홈페이지·현장상주 등
-  if (/문자|LMS|SMS|MMS|카페|바이럴|커뮤니티|블로그|체험단|부린이톡|이벤트|기프티쇼|채널톡|앱푸시|호스팅|도메인|홈페이지|예약시스템|현장상주/i.test(s)) return 'ETC';
+  // 문자·카페·바이럴·이벤트·메시지·현장상주 등
+  if (/문자|LMS|SMS|MMS|카페|바이럴|커뮤니티|블로그|체험단|부린이톡|이벤트|기프티쇼|채널톡|앱푸시|현장상주/i.test(s)) return 'ETC';
   return 'DA';
 }
 const norm = (s) => String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
@@ -81,6 +81,7 @@ const TEAMS = ['1팀', '2팀', '3팀'];
 const teamOf = (t) => { const m = String(t || '').match(/([123])\s*팀/); return m ? m[1] + '팀' : '미분류'; };
 
 // ── 1) 매체 집행 일정 ────────────────────────────────
+export const INFRA = /호스팅|도메인|홈페이지|예약\s*시스템/;
 export function parseSchedule(values, today) {
   const hdr = values[0] || [];
   const col = (name) => hdr.findIndex((h) => String(h).replace(/\s/g, '').startsWith(name));
@@ -92,6 +93,7 @@ export function parseSchedule(values, today) {
     const media = String(r[C.media] ?? '').trim();
     if (!pjt || !media) continue;
     if (/거래명세서/.test(media) || /거래명세서/.test(String(r[C.rep] ?? ''))) continue;
+    if (INFRA.test(media)) continue; // 홈페이지·호스팅·도메인·예약시스템은 광고 집행이 아니라 현황에서 뺀다 (이것만 있는 PJT는 목록에 안 나옴)
     const start = toYmd(r[C.start]), end = toYmd(r[C.end]) || start;
     if (!start) continue;
     rows.push({
