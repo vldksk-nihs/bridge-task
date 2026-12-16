@@ -67,10 +67,11 @@ function d1() {
       must_change_pw INTEGER DEFAULT 0, active INTEGER DEFAULT 1, failed_login_count INTEGER DEFAULT 0, login_locked_until TEXT, last_login_at TEXT);
     CREATE TABLE sso_sessions (sid_hash TEXT PRIMARY KEY, user_id INTEGER, expires_at TEXT, ua TEXT);
     CREATE TABLE projects (id INTEGER PRIMARY KEY, team TEXT, name TEXT);
-    CREATE TABLE rounds (id INTEGER PRIMARY KEY, project_id INTEGER, billing INTEGER, naesu INTEGER, invoice_issued INTEGER, created_at TEXT);
+    CREATE TABLE rounds (id INTEGER PRIMARY KEY, project_id INTEGER, billing INTEGER, naesu INTEGER, invoice_issued INTEGER, created_at TEXT, invoice_date TEXT, unconfirmed_count INTEGER DEFAULT 0);
     CREATE TABLE line_items (id INTEGER PRIMARY KEY, round_id INTEGER, period_start TEXT, period_end TEXT);
     INSERT INTO projects VALUES (1,'1팀','왕숙 한신더휴'),(2,'3팀','경희사이버대학교');
-    INSERT INTO rounds VALUES (1,1,10000000,1500000,0,'2026-12-05'),(2,1,8000000,1000000,1,'2026-11-05'),(3,2,4000000,800000,1,'2026-12-03');
+    INSERT INTO rounds VALUES (1,1,10000000,1500000,0,'2026-12-05',NULL,2),(2,1,8000000,1000000,1,'2026-11-05','2026-12-01',0),(3,2,4000000,800000,1,'2026-12-03','2026-12-10',0),(4,2,5000000,900000,1,'2026-12-14','2026-11-28',0),(5,2,7000000,700000,0,'2026-12-14',NULL,0);
+    
     INSERT INTO line_items VALUES (1,1,'2026-12-01','2026-12-30'),(2,2,'2026-11-01','2026-11-30'),(3,3,'2026-12-01','2026-12-31');`);
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
@@ -81,12 +82,15 @@ function d1() {
   return { raw: db, prepare: (sql) => stmt(sql), batch: async (list) => { for (const s of list) await s.run(); } };
 }
 
-test('내수: 최근 달 내수·마진율, 미발행(내수 기준)', async () => {
+test('내수: 이번 달·전월(집행 시작월 → 발행월), 미발행, PJT 누적', async () => {
   const n = await naesuStats(d1(), TODAY);
   assert.equal(n.ym, '2026-12'); assert.equal(n.prevYm, '2026-11');
-  assert.equal(n.total.billing, 14000000); assert.equal(n.total.naesu, 2300000);
-  assert.equal(n.total.unissuedCnt, 1); assert.equal(n.total.unissuedAmt, 10000000);
-  assert.equal(n.byTeam['3팀'].naesu, 800000);
+  // 12월(집행 시작 기준) = 1·3번, 4번은 라인 없음 → 발행일 11월, 5번은 날짜 없음 → 월별 제외
+  assert.equal(n.total.billing, 14000000); assert.equal(n.total.naesu, 2300000); assert.equal(n.total.est, 1);
+  assert.equal(n.prev.billing, 13000000);
+  assert.equal(n.unissued.unissuedCnt, 2); assert.equal(n.unissued.unissuedAmt, 17000000);
+  assert.equal(n.byTeam['3팀'].cur.naesu, 800000);
+  assert.equal(n.byProject.get('경희사이버대학교').billing, 16000000); // PJT는 누적
 });
 
 test('/api/dash: 로그인 필요, 팀 계정 403, 대표 계정은 집계 + 8시 스냅샷 저장', async () => {
@@ -120,7 +124,7 @@ test('/api/dash: 로그인 필요, 팀 계정 403, 대표 계정은 집계 + 8�
     assert.equal(d.balances[0].id, 'b5');
     assert.equal(d.teams[0].team, '1팀');
     const w = d.projects.find((p) => p.name === '왕숙 한신더휴');
-    assert.equal(w.unissuedCnt, 1); assert.equal(w.naesuPid, 1);
+    assert.equal(w.unissuedCnt, 1); assert.equal(w.naesuPid, 1); assert.equal(w.naesu, 2500000);
     // 두 번째 조회는 저장된 값 (8시 기준 이후 만든 스냅샷)
     const d2 = await (await call('brin_sso=sidceo')).json();
     assert.equal(d2.cached, true); assert.equal(sheetCalls, 1);

@@ -152,27 +152,33 @@ export function scheduleStats(rows, today) {
 
 // ── 2) 내수 (D1) ────────────────────────────────────
 export async function naesuStats(db, today) {
+  // 월 귀속: 차수의 집행 시작일(라인 최소 period_start) → 없으면 세금계산서 발행일. 둘 다 없으면 월별 합계에서 빠지고 미발행·누적에만 들어간다
   const { results: rs } = await db.prepare(
-    `SELECT p.id AS pid, p.name, p.team, r.billing, r.naesu, r.invoice_issued,
-            COALESCE((SELECT MIN(period_start) FROM line_items WHERE round_id = r.id), substr(r.created_at, 1, 10)) AS ps
+    `SELECT p.id AS pid, p.name, p.team, r.billing, r.naesu, r.invoice_issued, r.unconfirmed_count AS unc,
+            COALESCE((SELECT MIN(period_start) FROM line_items WHERE round_id = r.id), r.invoice_date) AS ps
        FROM rounds r JOIN projects p ON p.id = r.project_id`,
   ).all();
-  const curYm = today.slice(0, 7);
-  const yms = [...new Set(rs.map((r) => String(r.ps || '').slice(0, 7)).filter((m) => /^\d{4}-\d{2}$/.test(m) && m <= curYm))].sort();
-  const ym = yms[yms.length - 1] || curYm, prevYm = yms[yms.length - 2] || null;
-  const agg = () => ({ billing: 0, naesu: 0, unissuedCnt: 0, unissuedAmt: 0 });
+  const ym = today.slice(0, 7);
+  const [y, mo] = ym.split('-').map(Number);
+  const prevYm = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
+  const agg = () => ({ billing: 0, naesu: 0, rounds: 0, est: 0 });
   const total = agg(), prev = agg(), byTeam = {}, byProject = new Map();
+  const unissued = { unissuedCnt: 0, unissuedAmt: 0 };
+  const add = (o, r) => { o.billing += r.billing; o.naesu += r.naesu; o.rounds++; if (r.unc > 0) o.est++; };
   for (const r of rs) {
     const t = teamOf(r.team), m = String(r.ps || '').slice(0, 7);
-    byTeam[t] = byTeam[t] || agg();
+    byTeam[t] = byTeam[t] || { cur: agg(), prev: agg(), unissuedCnt: 0, unissuedAmt: 0 };
     const k = norm(r.name);
-    if (!byProject.has(k)) byProject.set(k, { pid: r.pid, name: r.name, ...agg() });
+    if (!byProject.has(k)) byProject.set(k, { pid: r.pid, name: r.name, ...agg(), unissuedCnt: 0, unissuedAmt: 0 });
     const P = byProject.get(k);
-    if (m === ym) { total.billing += r.billing; total.naesu += r.naesu; byTeam[t].billing += r.billing; byTeam[t].naesu += r.naesu; P.billing += r.billing; P.naesu += r.naesu; }
-    if (m === prevYm) { prev.billing += r.billing; prev.naesu += r.naesu; }
-    if (!r.invoice_issued) { total.unissuedCnt++; total.unissuedAmt += r.billing; byTeam[t].unissuedCnt++; byTeam[t].unissuedAmt += r.billing; P.unissuedCnt++; P.unissuedAmt += r.billing; }
+    add(P, r); // PJT는 누적
+    if (m === ym) { add(total, r); add(byTeam[t].cur, r); }
+    if (m === prevYm) { add(prev, r); add(byTeam[t].prev, r); }
+    if (!r.invoice_issued) {
+      for (const o of [unissued, byTeam[t], P]) { o.unissuedCnt++; o.unissuedAmt += r.billing; }
+    }
   }
-  return { ym, prevYm, total, prev, byTeam, byProject };
+  return { ym, prevYm, total, prev, unissued, byTeam, byProject };
 }
 function findProject(byProject, name) {
   const k = norm(name);
@@ -243,7 +249,7 @@ export async function buildDash(env) {
 
   const projects = sched.list.map((p) => {
     const n = findProject(nae.byProject, p.name);
-    return { ...p, naesu: n ? n.naesu : null, unissuedCnt: n ? n.unissuedCnt : 0, unissuedAmt: n ? n.unissuedAmt : 0, naesuPid: n ? n.pid : null };
+    return { ...p, naesu: n ? n.naesu : null, naesuBilling: n ? n.billing : 0, unissuedCnt: n ? n.unissuedCnt : 0, unissuedAmt: n ? n.unissuedAmt : 0, naesuPid: n ? n.pid : null };
   });
   const issue = (p) => (p.live && p.dday != null && p.dday <= 3 ? 3 : 0) + (p.unissuedCnt ? 2 : 0) + (p.startsToday ? 1 : 0);
   projects.sort((a, b) => issue(b) - issue(a) || (b.live - a.live) || (a.dday ?? 999) - (b.dday ?? 999) || b.month - a.month);
@@ -251,9 +257,12 @@ export async function buildDash(env) {
   const liveP = projects.filter((p) => p.live);
   const sum = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
   const teamRow = (t) => {
-    const ps = projects.filter((p) => p.team === t), lp = ps.filter((p) => p.live), n = nae.byTeam[t] || { billing: 0, naesu: 0, unissuedCnt: 0, unissuedAmt: 0 };
+    const ps = projects.filter((p) => p.team === t), lp = ps.filter((p) => p.live);
+    const z = { billing: 0, naesu: 0, rounds: 0, est: 0 };
+    const n = nae.byTeam[t] || { cur: z, prev: z, unissuedCnt: 0, unissuedAmt: 0 };
     return { team: t, live: lp.length, da: sum(lp, (p) => p.da), sa: sum(lp, (p) => p.sa), etc: sum(lp, (p) => p.etc), month: sum(ps, (p) => p.month),
-      naesu: n.naesu, billing: n.billing, unissuedCnt: n.unissuedCnt, unissuedAmt: n.unissuedAmt, endsThisWeek: sum(lp, (p) => p.endsThisWeek ? 1 : 0),
+      naesu: n.cur.naesu, billing: n.cur.billing, prevNaesu: n.prev.naesu, prevBilling: n.prev.billing,
+      unissuedCnt: n.unissuedCnt, unissuedAmt: n.unissuedAmt, endsThisWeek: sum(lp, (p) => p.endsThisWeek ? 1 : 0),
       away: leave.today.filter((x) => x.team === t).map((x) => `${x.name} ${x.kind}`) };
   };
   const teams = TEAMS.map(teamRow);
@@ -266,8 +275,9 @@ export async function buildDash(env) {
       da: sum(liveP, (p) => p.da), sa: sum(liveP, (p) => p.sa), etc: sum(liveP, (p) => p.etc),
       month: sum(projects, (p) => p.month), monthLabel: sched.monthLabel,
       subst: sum(projects, (p) => p.subst), missing: sum(projects, (p) => p.missing),
-      naesu: nae.total.naesu, billing: nae.total.billing, naesuYm: nae.ym, prevNaesu: nae.prev.naesu, prevBilling: nae.prev.billing, prevYm: nae.prevYm,
-      unissuedCnt: nae.total.unissuedCnt, unissuedAmt: nae.total.unissuedAmt,
+      naesu: nae.total.naesu, billing: nae.total.billing, naesuRounds: nae.total.rounds, naesuEst: nae.total.est, naesuYm: nae.ym,
+      prevNaesu: nae.prev.naesu, prevBilling: nae.prev.billing, prevRounds: nae.prev.rounds, prevEst: nae.prev.est, prevYm: nae.prevYm,
+      unissuedCnt: nae.unissued.unissuedCnt, unissuedAmt: nae.unissued.unissuedAmt,
     },
     teams, projects, leave, balances, kwUpdated,
   };
