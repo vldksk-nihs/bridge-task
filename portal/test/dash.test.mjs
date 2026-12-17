@@ -147,7 +147,7 @@ test('/api/dash: 로그인 필요, 팀 미지정 403, 팀원은 자기 팀만, �
     assert.equal(dt.kpi.unissuedCnt, 1);
     // 팀장이 아닌 팀원 → 내수 없음
     assert.equal(dt.showMargin, false);
-    assert.ok(!JSON.stringify(dt).match(/naesu/i));
+    assert.ok(!JSON.stringify(dt).replace(/"naesuPid":[^,}]*/g, "").match(/naesu/i)); // naesuPid(링크용 id)만 남음
     // 팀장으로 지정하면 자기 팀 내수가 보임
     db.raw.exec('ALTER TABLE users ADD COLUMN is_lead INTEGER NOT NULL DEFAULT 0');
     db.raw.exec("UPDATE users SET is_lead = 1 WHERE id = 2");
