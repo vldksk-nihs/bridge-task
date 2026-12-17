@@ -4,7 +4,7 @@
  *  - 비밀번호 PBKDF2-SHA256 ('pbkdf2_sha256$<iter>$<hex>', salt hex16), 5회 실패 → 10분 잠금
  *  - 세션 쿠키 brin_sso (Domain=brin.co.kr, 7일), DB에는 SHA-256만
  */
-import { getDash, forTeam } from '../_lib/dash.js';
+import { getDash, forTeam, hideMargin } from '../_lib/dash.js';
 
 const COOKIE = 'brin_sso', DOMAIN = 'brin.co.kr', TTL = 7 * 24 * 3600;
 const MAX_FAILS = 5, LOCK_MIN = 10, ITER = 50000;
@@ -81,7 +81,9 @@ export async function onRequest({ request, env }) {
       const team = (String(s.u.team || '').match(/([123])\s*팀/) || [])[1];
       if (!isMgr && !team) return err(403, '소속 팀이 지정되지 않아 볼 수 없습니다. 관리자에게 팀 지정을 요청하세요');
       const d = await getDash(env, { fresh: url.searchParams.get('fresh') === '1' });
-      return json(isMgr ? d : forTeam(d, team + '팀'));
+      if (isMgr) return json({ ...d, showMargin: true });
+      const mine = forTeam(d, team + '팀');
+      return json(Number(s.u.is_lead) === 1 ? { ...mine, showMargin: true } : hideMargin(mine)); // 팀장만 자기 팀 내수
     }
 
     if (path === 'login' && method === 'POST') {

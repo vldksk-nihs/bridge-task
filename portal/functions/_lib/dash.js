@@ -345,3 +345,14 @@ export function forTeam(d, team) {
     leave: { today: d.leave.today.filter((x) => x.team === team), week: d.leave.week.filter((x) => x.team === team) },
   };
 }
+
+// ── 팀장이 아닌 팀원: 내수·내수율 제거 (내수 정산 사이트와 같은 기준 — 대표·관리자·팀장만 내수를 봄) ──
+export function hideMargin(d) {
+  const drop = (o) => { const r = {}; for (const [k, v] of Object.entries(o)) if (k === 'naesuPid' || !/naesu/i.test(k)) r[k] = v; return r; }; // naesuPid = 내수 사이트 PJT 링크용 id
+  const { billing: _b, prevBilling: _pb, ...kpi } = drop(d.kpi);
+  return {
+    ...d, showMargin: false, kpi,
+    projects: d.projects.map(drop),
+    teams: d.teams.map((t) => { const { billing: _x, prevBilling: _y, ...r } = drop(t); return r; }),
+  };
+}

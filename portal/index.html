@@ -82,6 +82,7 @@ body.dash-on main{max-width:1220px}
 .dash.fold .dbody{display:none}
 .dbody{display:flex;flex-direction:column;gap:16px}
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .box{background:#fff;border:2px solid #E8D8CC;border-radius:18px;padding:18px 20px;min-width:0}
 .kpi{padding:14px 16px}
 .kpi .l{font-size:12px;font-weight:700;color:#8A6460}
@@ -322,10 +323,11 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     return out.join('');
   }
   const media = (p) => (p.da ? `<span class="badge b-da">DA ${p.da}</span>` : '') + (p.sa ? `<span class="badge b-sa">SA ${p.sa}</span>` : '') + (p.etc ? `<span class="badge b-etc">기타 ${p.etc}</span>` : '') || '<span class="muted">—</span>';
+  const M = () => dash.data?.showMargin !== false; // 내수 보기(대표·관리자·팀장)
   const pjtRow = (p, indent) => `<tr class="click" data-pid="${p.naesuPid || ''}" title="${p.naesuPid ? '내수 정산의 이 PJT 화면으로' : '태스크 매니저로'}">
     ${indent ? '' : `<td>${esc(p.team)}</td>`}<td class="pj"${indent ? ' colspan="2" style="padding-left:24px"' : ''}><b>${esc(p.name)}</b></td><td>${media(p)}</td>
     <td class="n">${p.month ? won(p.month) : '—'}${p.subst ? `<div class="nt" title="실집행금액이 없어 예산으로 대체한 건">예산 대체 ${p.subst}건</div>` : ''}</td>
-    <td class="n">${p.naesu != null ? won(p.naesu) : '<span class="muted">—</span>'}</td>
+    ${M() ? `<td class="n">${p.naesu != null ? won(p.naesu) : '<span class="muted">—</span>'}</td>` : ''}
     <td class="n">${p.unissuedCnt ? `${p.unissuedCnt}건 ${wonM(p.unissuedAmt)}` : '—'}</td>
     <td class="n">${p.live && p.dday != null ? (p.dday === 0 ? '오늘' : 'D-' + p.dday) : '<span class="muted">진행 끝</span>'}</td><td class="is">${issues(p)}</td></tr>`;
   function renderPjt() {
@@ -333,14 +335,14 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     let list = d.projects;
     if (dash.team) list = list.filter((p) => p.team === dash.team);
     const LIMIT = 12;
-    const head = '<thead><tr>' + (dash.view === 'team' ? '<th colspan="2">팀 / PJT</th>' : '<th>팀</th><th>PJT</th>') + '<th>매체</th><th class="n">이번 달 집행액</th><th class="n">누적 내수</th><th class="n">미발행</th><th class="n">종료</th><th>이슈</th></tr></thead>';
+    const head = '<thead><tr>' + (dash.view === 'team' ? '<th colspan="2">팀 / PJT</th>' : '<th>팀</th><th>PJT</th>') + '<th>매체</th><th class="n">이번 달 집행액</th>' + (M() ? '<th class="n">누적 내수</th>' : '') + '<th class="n">미발행</th><th class="n">종료</th><th>이슈</th></tr></thead>';
     let body = '';
     if (dash.view === 'team') {
       const teams = [...new Set(list.map((p) => p.team))].sort();
       for (const t of teams) {
         const ps = list.filter((p) => p.team === t), sum = (f) => ps.reduce((s, p) => s + (f(p) || 0), 0);
         const closed = (dash.closed || (dash.closed = new Set())).has(t);
-        body += `<tr class="grp" data-grp="${esc(t)}"><td colspan="2"><b style="font-size:14px">${closed ? '▸' : '▾'} ${esc(t)}</b> <span class="muted">· 진행 ${ps.filter((p) => p.live).length}개</span></td><td></td><td class="n"><b>${won(sum((p) => p.month))}</b></td><td class="n"><b>${won(sum((p) => p.naesu))}</b></td><td class="n">${sum((p) => p.unissuedCnt) ? sum((p) => p.unissuedCnt) + '건' : ''}</td><td></td><td></td></tr>`;
+        body += `<tr class="grp" data-grp="${esc(t)}"><td colspan="2"><b style="font-size:14px">${closed ? '▸' : '▾'} ${esc(t)}</b> <span class="muted">· 진행 ${ps.filter((p) => p.live).length}개</span></td><td></td><td class="n"><b>${won(sum((p) => p.month))}</b></td>${M() ? `<td class="n"><b>${won(sum((p) => p.naesu))}</b></td>` : ''}<td class="n">${sum((p) => p.unissuedCnt) ? sum((p) => p.unissuedCnt) + '건' : ''}</td><td></td><td></td></tr>`;
         if (!closed) body += ps.map((p) => pjtRow(p, true)).join('');
       }
       $('dMore').style.display = 'none';
@@ -351,7 +353,7 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
       $('dMore').style.display = list.length > LIMIT ? '' : 'none';
       $('dMore').textContent = rest > 0 ? `… ${rest}개 더 보기` : '접기';
     }
-    $('dPjt').innerHTML = head + '<tbody>' + (body || '<tr><td colspan="8" class="muted">해당하는 PJT가 없습니다</td></tr>') + '</tbody>';
+    $('dPjt').innerHTML = head + '<tbody>' + (body || `<tr><td colspan="${M() ? 8 : 7}" class="muted">해당하는 PJT가 없습니다</td></tr>`) + '</tbody>';
     $('dPjtHint').textContent = (dash.team ? `${dash.team}만 보는 중 · ` : '') + (dash.view === 'team' ? '팀마다 묶고 팀 합계 표시 · 팀 줄을 눌러 접기/펼치기' : '이슈 있는 PJT가 위 · 누르면 해당 사이트 화면으로');
     document.querySelectorAll('#dTeam tr[data-team]').forEach((tr) => tr.classList.toggle('sel', tr.dataset.team === dash.team));
   }
@@ -362,13 +364,14 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     $('dSrc').textContent = `구글시트·내수 ${hm(t)} 집계` + (d.kwUpdated ? ` · 키워드 잔액 ${d.kwUpdated.slice(11)} 반영` : '');
     const byTeam = d.teams.filter((x) => x.team !== '미분류').map((x) => `${x.team} ${x.live}`).join(' · ');
     const prevMonth = +String(k.prevYm).slice(5, 7);
+    $('dKpi').classList.toggle('k4', !M());
     $('dKpi').innerHTML = [
       ['진행 PJT', `${k.livePjt}<small>개</small>`, byTeam],
       ['집행 매체', `DA ${k.da} · SA ${k.sa}`, `기타 ${k.etc} · 거래명세서 행 제외`],
       [`${k.monthLabel} 집행액 (예상)`, won(k.month), `예산으로 대체 ${k.subst}건 · 금액 미입력 ${k.missing}건 · VAT 별도`],
-      [`${k.monthLabel} 내수`, won(k.naesu), `마진율 ${pct(k.naesu, k.billing)} · 차수 ${k.naesuRounds}건${k.naesuEst ? ` (실집행 미확정 ${k.naesuEst})` : ''} · ${prevMonth}월 ${wonM(k.prevNaesu)} (${pct(k.prevNaesu, k.prevBilling)})`],
+      M() && [`${k.monthLabel} 내수`, won(k.naesu), `마진율 ${pct(k.naesu, k.billing)} · 차수 ${k.naesuRounds}건${k.naesuEst ? ` (실집행 미확정 ${k.naesuEst})` : ''} · ${prevMonth}월 ${wonM(k.prevNaesu)} (${pct(k.prevNaesu, k.prevBilling)})`],
       ['미발행 세금계산서', `${k.unissuedCnt}<small>건</small>`, `${won(k.unissuedAmt)} · 내수 기준 →`, NAESU + '#/?year=unissued'],
-    ].map(([l, v, s, href]) => `<${href ? `a href="${href}"` : 'div'} class="box kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></${href ? 'a' : 'div'}>`).join('');
+    ].filter(Boolean).map(([l, v, s, href]) => `<${href ? `a href="${href}"` : 'div'} class="box kpi"><div class="l">${esc(l)}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></${href ? 'a' : 'div'}>`).join('');
 
     const L = d.leave, who = (x) => `${esc(x.name)}${x.team ? ` (${esc(x.team)})` : ''} ${x.kind}`;
     $('dLeave').innerHTML = `<div class="sub">오늘</div><div class="sep">${L.today.length ? L.today.map(who).join('<br>') : '<span class="muted">부재 없음</span>'}</div>
@@ -377,10 +380,10 @@ a.kpi{display:block;color:var(--ink)}a.kpi:hover{border-color:var(--ink);color:v
     $('dBal').innerHTML = d.balances.length ? d.balances.map((b) => `${esc(b.id)} <b>${won(b.balance)}</b> <span class="badge ${b.level === '충전 필요' ? 'b-hot' : 'b-warn'}">${b.level}</span>`).join('<br>')
       + `<br><a href="${TASK}#keyword-naver" style="font-size:12px;color:var(--btn)">태스크 매니저 네이버 키워드에서 보기 →</a>` : '<span class="muted">해당 계정 없음</span>';
 
-    const rows = d.teams.map((x) => `<tr class="click" data-team="${esc(x.team)}"><td><b>${esc(x.team)}</b></td><td class="n">${x.live}</td><td class="n">${x.da}</td><td class="n">${x.sa}</td><td class="n">${won(x.month)}</td><td class="n">${won(x.naesu)} (${pct(x.naesu, x.billing)})</td><td class="n">${won(x.prevNaesu)} (${pct(x.prevNaesu, x.prevBilling)})</td><td class="n">${x.unissuedCnt ? `${x.unissuedCnt}건 ${wonM(x.unissuedAmt)}` : '—'}</td><td class="n">${x.endsThisWeek}</td><td>${x.away.length ? x.away.map(esc).join(', ') : '—'}</td></tr>`).join('');
+    const rows = d.teams.map((x) => `<tr class="click" data-team="${esc(x.team)}"><td><b>${esc(x.team)}</b></td><td class="n">${x.live}</td><td class="n">${x.da}</td><td class="n">${x.sa}</td><td class="n">${won(x.month)}</td>${M() ? `<td class="n">${won(x.naesu)} (${pct(x.naesu, x.billing)})</td><td class="n">${won(x.prevNaesu)} (${pct(x.prevNaesu, x.prevBilling)})</td>` : ''}<td class="n">${x.unissuedCnt ? `${x.unissuedCnt}건 ${wonM(x.unissuedAmt)}` : '—'}</td><td class="n">${x.endsThisWeek}</td><td>${x.away.length ? x.away.map(esc).join(', ') : '—'}</td></tr>`).join('');
     const S = (f) => d.teams.reduce((s, x) => s + (f(x) || 0), 0);
-    $('dTeam').innerHTML = '<thead><tr><th>팀</th><th class="n">진행 PJT</th><th class="n">DA</th><th class="n">SA</th><th class="n">이번 달 집행액</th><th class="n">이번 달 내수 (마진율)</th><th class="n">전월 내수 (마진율)</th><th class="n">미발행</th><th class="n">이번 주 종료</th><th>오늘 부재</th></tr></thead><tbody>' + rows
-      + `<tr class="tot"><td>합계</td><td class="n">${S((x) => x.live)}</td><td class="n">${S((x) => x.da)}</td><td class="n">${S((x) => x.sa)}</td><td class="n">${won(S((x) => x.month))}</td><td class="n">${won(S((x) => x.naesu))} (${pct(S((x) => x.naesu), S((x) => x.billing))})</td><td class="n">${won(S((x) => x.prevNaesu))} (${pct(S((x) => x.prevNaesu), S((x) => x.prevBilling))})</td><td class="n">${S((x) => x.unissuedCnt)}건 ${wonM(S((x) => x.unissuedAmt))}</td><td class="n">${S((x) => x.endsThisWeek)}</td><td></td></tr></tbody>`;
+    $('dTeam').innerHTML = '<thead><tr><th>팀</th><th class="n">진행 PJT</th><th class="n">DA</th><th class="n">SA</th><th class="n">이번 달 집행액</th>' + (M() ? '<th class="n">이번 달 내수 (마진율)</th><th class="n">전월 내수 (마진율)</th>' : '') + '<th class="n">미발행</th><th class="n">이번 주 종료</th><th>오늘 부재</th></tr></thead><tbody>' + rows
+      + `<tr class="tot"><td>합계</td><td class="n">${S((x) => x.live)}</td><td class="n">${S((x) => x.da)}</td><td class="n">${S((x) => x.sa)}</td><td class="n">${won(S((x) => x.month))}</td>${M() ? `<td class="n">${won(S((x) => x.naesu))} (${pct(S((x) => x.naesu), S((x) => x.billing))})</td><td class="n">${won(S((x) => x.prevNaesu))} (${pct(S((x) => x.prevNaesu), S((x) => x.prevBilling))})</td>` : ''}<td class="n">${S((x) => x.unissuedCnt)}건 ${wonM(S((x) => x.unissuedAmt))}</td><td class="n">${S((x) => x.endsThisWeek)}</td><td></td></tr></tbody>`;
     renderPjt();
   }
   function setupDash() {
