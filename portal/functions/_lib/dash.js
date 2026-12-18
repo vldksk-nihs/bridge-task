@@ -14,7 +14,7 @@
  *  - 미발행: 내수 사이트 기준(차수의 세금계산서 발행 여부), 지연 경고 없음
  *  - 평일 오전 8시 기준값: 8시 이후 첫 조회 때 만들어 저장(D1), [새로고침]은 지금 값으로 다시 만들어 저장
  */
-const DASH_V = 4; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
+const DASH_V = 5; // 응답 모양이 바뀌면 올린다 → 예전 스냅샷은 다시 계산
 const SHEET_ID = '1uvGVbhN6-OaS1EFS231LFHMyq6OTlE1K67nSJetw4Gw';
 const DAY = 86400000;
 const enc = new TextEncoder();
@@ -204,9 +204,14 @@ export function parseLeave(values, today, teamByName) {
     const half = /\(반차\)/.test(raw);
     const name = raw.replace(/\(반차\)/g, '').trim();
     for (let j = 1; j < r.length; j++) {
-      const m = String(r[j] ?? '').match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
-      if (!m) continue;
-      const d = `${planYear}-${String(+m[1]).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
+      // 칸이 '12월 18일 (금)' 같은 글자이거나, 날짜 서식 칸이면 시트 일련번호(46374 = 2026-12-18)로 온다
+      let d = null;
+      if (typeof r[j] === 'number') d = toYmd(r[j]);
+      else {
+        const m = String(r[j] ?? '').match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+        if (m) d = `${planYear}-${String(+m[1]).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
+      }
+      if (!d) continue;
       const item = { name, team: teamByName[name] || '', kind: half ? '반차' : '연차', date: d };
       if (d === today) todayList.push(item);
       else if (d > today && d <= weekEnd) weekList.push(item);
@@ -342,7 +347,7 @@ export function forTeam(d, team) {
       month: sum(projects, (p) => p.month), subst: sum(projects, (p) => p.subst), missing: sum(projects, (p) => p.missing),
       naesu: t.naesu, billing: t.billing, naesuRounds: t.naesuRounds, naesuEst: t.naesuEst, prevNaesu: t.prevNaesu, prevBilling: t.prevBilling, unissuedCnt: t.unissuedCnt, unissuedAmt: t.unissuedAmt,
     },
-    leave: { today: d.leave.today.filter((x) => x.team === team), week: d.leave.week.filter((x) => x.team === team) },
+    // 연차·부재는 팀과 상관없이 모두에게 보임 (2026-12-18 요청)
   };
 }
 
